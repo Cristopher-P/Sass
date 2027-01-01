@@ -1,13 +1,13 @@
 {
-  "name": "Kualli AutoTrack — Control de Taller",
+  "name": "Kualli AutoTrack — Telemetría de Taller",
   "short_name": "AutoTrack",
-  "description": "Control de autos en taller y seguimiento fotográfico en vivo para tus clientes.",
+  "description": "Sistema de bahía y custodia fotográfica en vivo por WhatsApp para estudios de Detailing, Hojalatería y Mecánica.",
   "start_url": "/taller",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#090D16",
-  "theme_color": "#090D16",
+  "background_color": "#0B0E13",
+  "theme_color": "#0B0E13",
   "lang": "es-MX",
   "icons": [
     {

@@ -1,24 +1,30 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import { Barlow, Barlow_Condensed, Fira_Code } from "next/font/google";
 import { PwaRegistrar } from "@/components/PwaRegistrar";
 import "./globals.css";
 
-const jakarta = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
+const barlow = Barlow({
+  variable: "--font-barlow",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700"],
 });
 
-const jetbrains = JetBrains_Mono({
-  variable: "--font-jetbrains",
+const barlowCondensed = Barlow_Condensed({
+  variable: "--font-barlow-condensed",
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+});
+
+const firaCode = Fira_Code({
+  variable: "--font-fira-code",
   subsets: ["latin"],
   weight: ["500", "700"],
 });
 
 export const metadata: Metadata = {
-  title: "Kualli AutoTrack — Seguimiento en Vivo para Talleres Automotrices",
+  title: "Kualli AutoTrack — Telemetría de Piso y Custodia Fotográfica Automotriz",
   description:
-    "Control de órdenes en taller y link público con fotos y avance en tiempo real por WhatsApp para Hojalatería y Pintura, Detailing y Mecánica.",
+    "Sistema operativo de bahía y rastreo fotográfico en vivo por WhatsApp para estudios de Detailing, PPF, Cerámico, Hojalatería y Mecánica en México.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
@@ -35,10 +41,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#090D16",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#0B0E13" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B0E13" },
+  ],
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({
@@ -49,9 +59,9 @@ export default function RootLayout({
   return (
     <html
       lang="es-MX"
-      className={`${jakarta.variable} ${jetbrains.variable} h-full antialiased`}
+      className={`${barlow.variable} ${barlowCondensed.variable} ${firaCode.variable} h-full antialiased`}
     >
-      <body className="min-h-svh flex flex-col bg-[#F4F5F7] text-[#0F172A]">
+      <body className="min-h-svh flex flex-col bg-[#ECEEF2] text-[#0B0E13]">
         <PwaRegistrar />
         {children}
       </body>

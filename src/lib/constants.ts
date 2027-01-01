@@ -108,12 +108,12 @@ export const DEMO_VEHICLE_BY_GIRO: Record<
 };
 
 export const ACCENT_COLOR_PRESETS = [
-  { name: "Azul Mecánico", hex: "#1D4ED8" },
-  { name: "Rojo Racing", hex: "#DC2626" },
-  { name: "Esmeralda Pro", hex: "#059669" },
+  { name: "Rojo Caliper", hex: "#DC2626" },
+  { name: "Obsidiana", hex: "#0B0E13" },
+  { name: "Azul Cabina LED", hex: "#1D4ED8" },
+  { name: "Esmeralda Racing", hex: "#15803D" },
   { name: "Naranja Taller", hex: "#EA580C" },
-  { name: "Grafito Oscuro", hex: "#0F172A" },
-  { name: "Cian Detailing", hex: "#0284C7" },
+  { name: "Acero Titanio", hex: "#334155" },
 ];
 
 export function normalizePhone(raw: string): string {
