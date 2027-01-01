@@ -11,6 +11,7 @@ import {
   MessageCircle,
   Receipt,
   ShieldAlert,
+  ShieldCheck,
   Wrench,
   X,
   ZoomIn,
@@ -22,7 +23,7 @@ import { LicensePlateBadge } from "@/components/LicensePlateBadge";
 import { PhotoTag, PublicVehicleTracking } from "@/lib/types";
 
 function formatExactDateTime(iso: string | null | undefined): string {
-  if (!iso) return "Por confirmar";
+  if (!iso) return "Por confirmar en taller";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return new Intl.DateTimeFormat("es-MX", {
@@ -94,8 +95,7 @@ export default function PublicVehicleTrackingPage() {
   if (loading) {
     return (
       <div className="min-h-svh bg-[#ECEEF2]">
-        <div className="h-15 bg-[#0B0E13]" />
-        <div className="h-32 bg-[#131822]" />
+        <div className="h-44 bg-[#0B0E13]" />
         <div className="max-w-5xl mx-auto px-4 pt-5 grid lg:grid-cols-12 gap-5">
           <div className="lg:col-span-5 h-72 rounded-md bg-white border border-slate-300 animate-pulse" />
           <div className="lg:col-span-7 h-80 rounded-md bg-white border border-slate-300 animate-pulse" />
@@ -106,15 +106,15 @@ export default function PublicVehicleTrackingPage() {
 
   if (loadError) {
     return (
-      <main className="min-h-svh bg-[#ECEEF2] flex items-center justify-center px-4">
-        <div className="w-full max-w-md bay-slab rounded-md p-7 text-center space-y-3">
-          <div className="w-12 h-12 rounded-md bg-amber-50 text-amber-800 flex items-center justify-center mx-auto">
+      <main className="min-h-svh bg-[#0B0E13] led-tunnel-grid text-white flex items-center justify-center px-4">
+        <div className="w-full max-w-md rounded-md border border-white/15 bg-[#131822] p-7 text-center space-y-3">
+          <div className="w-12 h-12 rounded-[4px] bg-amber-500/15 border border-amber-500/30 text-amber-300 flex items-center justify-center mx-auto">
             <ShieldAlert className="w-6 h-6" aria-hidden="true" />
           </div>
-          <h1 className="font-display text-2xl font-extrabold uppercase text-[#0B0E13]">
+          <h1 className="font-display text-2xl font-extrabold uppercase text-white">
             Configuración pendiente
           </h1>
-          <p className="text-xs text-slate-600 leading-relaxed">{loadError}</p>
+          <p className="text-xs text-slate-300 leading-relaxed">{loadError}</p>
         </div>
       </main>
     );
@@ -122,16 +122,16 @@ export default function PublicVehicleTrackingPage() {
 
   if (!tracking) {
     return (
-      <main className="min-h-svh bg-[#ECEEF2] flex items-center justify-center px-4">
-        <div className="w-full max-w-md bay-slab rounded-md p-7 text-center space-y-3">
-          <div className="w-12 h-12 rounded-md bg-[#ECEEF2] text-slate-700 flex items-center justify-center mx-auto">
+      <main className="min-h-svh bg-[#0B0E13] led-tunnel-grid text-white flex items-center justify-center px-4">
+        <div className="w-full max-w-md rounded-md border border-white/15 bg-[#131822] p-7 text-center space-y-3">
+          <div className="w-12 h-12 rounded-[4px] bg-white/10 text-slate-300 flex items-center justify-center mx-auto">
             <ShieldAlert className="w-6 h-6" aria-hidden="true" />
           </div>
-          <h1 className="font-display text-2xl font-extrabold uppercase text-[#0B0E13]">
+          <h1 className="font-display text-2xl font-extrabold uppercase text-white">
             Expediente no encontrado
           </h1>
-          <p className="text-xs text-slate-600 leading-relaxed">
-            Verifica que el enlace enviado por tu taller esté completo. Por privacidad, cada unidad cuenta con un código único de 10 caracteres.
+          <p className="text-xs text-slate-300 leading-relaxed">
+            Verifica que el enlace enviado por tu taller esté completo. Por privacidad, cada vehículo cuenta con un código único de 10 caracteres.
           </p>
         </div>
       </main>
@@ -149,7 +149,7 @@ export default function PublicVehicleTrackingPage() {
     0
   );
 
-  const workshopWaMessage = `Hola ${workshop.name}, consulto por el expediente de mi ${vehicle.vehicle_name} (${vehicle.plate_or_folio}).`;
+  const workshopWaMessage = `Hola ${workshop.name}, consulto por el avance de mi ${vehicle.vehicle_name} (${vehicle.plate_or_folio}).`;
   const workshopWaUrl = `https://wa.me/52${normalizePhone(
     workshop.phone
   )}?text=${encodeURIComponent(workshopWaMessage)}`;
@@ -163,69 +163,63 @@ export default function PublicVehicleTrackingPage() {
       : null);
 
   return (
-    <div className="min-h-svh bg-[#ECEEF2] flex flex-col">
-      {/* CABEZAL SUPERIOR DEL ESTUDIO (#0B0E13) */}
-      <header className="bg-[#0B0E13] text-white border-b border-white/12 sticky top-0 z-30 safe-top">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-15 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            {workshop.logo_url ? (
-              <img
-                src={workshop.logo_url}
-                alt={workshop.name}
-                className="w-9 h-9 rounded-[4px] object-cover bg-white border border-white/20 shrink-0"
-              />
-            ) : (
-              <div
-                style={{ backgroundColor: workshop.accent_color || "#DC2626" }}
-                className="w-9 h-9 rounded-[4px] flex items-center justify-center text-white shrink-0"
-              >
-                <Wrench className="w-4 h-4" aria-hidden="true" />
+    <div className="min-h-svh bg-[#ECEEF2] flex flex-col overflow-x-clip">
+      {/* CABECERA .led-tunnel-grid (#0B0E13) CON MARCA DEL TALLER, BADGE EN VIVO, UNIDAD Y PLACA */}
+      <header className="led-tunnel-grid text-white border-b border-white/15 safe-top">
+        {/* Riel de identidad del taller */}
+        <div className="border-b border-white/12 bg-[#0B0E13]/90">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 h-15 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              {workshop.logo_url ? (
+                <img
+                  src={workshop.logo_url}
+                  alt={workshop.name}
+                  className="w-9 h-9 rounded-[4px] object-cover bg-white border border-white/20 shrink-0"
+                />
+              ) : (
+                <div
+                  style={{ backgroundColor: workshop.accent_color || "#DC2626" }}
+                  className="w-9 h-9 rounded-[4px] flex items-center justify-center text-white font-display font-extrabold text-lg shrink-0"
+                >
+                  {workshop.name.slice(0, 1).toUpperCase() || (
+                    <Wrench className="w-4 h-4" aria-hidden="true" />
+                  )}
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="font-display font-extrabold uppercase tracking-wide text-lg leading-none truncate">
+                  {workshop.name}
+                </p>
+                <p className="text-[11px] text-slate-400 mt-0.5 truncate">
+                  Expediente oficial de custodia
+                </p>
               </div>
-            )}
-            <div className="min-w-0">
-              <p className="font-display font-extrabold uppercase tracking-wide text-lg leading-none truncate">
-                {workshop.name}
-              </p>
-              <p className="text-[11px] text-slate-400 mt-0.5">
-                Custodia verificada
-              </p>
             </div>
+
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 rounded-[4px] shrink-0">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span>En vivo</span>
+            </span>
           </div>
-
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 rounded-[4px] shrink-0">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="sm:hidden">En vivo</span>
-            <span className="hidden sm:inline">Seguimiento en vivo</span>
-          </span>
         </div>
-      </header>
 
-      {/* PLACA ARQUITECTÓNICA DE LA UNIDAD CON BARRA LED DE 4 ESTACIONES */}
-      <section className="bg-[#131822] text-white border-b border-white/15">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5 space-y-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h1 className="font-display font-extrabold uppercase tracking-tight text-2xl sm:text-4xl text-white leading-[1.02] break-words">
+        {/* Hero de la unidad */}
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0 space-y-1">
+              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                Titular: <strong className="text-slate-200">{vehicle.client_name}</strong>
+              </span>
+              <h1 className="font-display font-extrabold uppercase tracking-tight text-3xl sm:text-5xl text-white leading-[0.98] break-words">
                 {vehicle.vehicle_name}
               </h1>
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-300 tabular-nums">
-                <span>
-                  Titular: <strong className="text-white">{vehicle.client_name}</strong>
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <CalendarClock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-                  {isDelivered
-                    ? "Unidad entregada"
-                    : `Entrega est.: ${formatExactDateTime(vehicle.estimated_delivery)}`}
-                </span>
-              </div>
             </div>
 
             <LicensePlateBadge value={vehicle.plate_or_folio} size="md" inverted />
           </div>
 
-          {/* Medidor luminoso superior de 4 celdas */}
-          <div className="space-y-1.5">
+          {/* Barra LED segmentada en chasis #131822 */}
+          <div className="rounded-md bg-[#131822] border border-white/15 p-3.5 space-y-2">
             <div className="grid grid-cols-4 gap-1.5">
               {[1, 2, 3, 4].map((step) => {
                 const done = isDelivered || step < vehicle.current_stage;
@@ -244,11 +238,11 @@ export default function PublicVehicleTrackingPage() {
                 );
               })}
             </div>
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-bold text-white">
                 {isDelivered
-                  ? "Servicio concluido y entregado"
-                  : workshop.stages[vehicle.current_stage - 1]}
+                  ? "Unidad entregada al titular"
+                  : `Etapa actual: ${workshop.stages[vehicle.current_stage - 1]}`}
               </span>
               <span className="font-mono text-[11px] text-slate-400 tabular-nums">
                 ESTACIÓN 0{vehicle.current_stage}/04
@@ -256,20 +250,19 @@ export default function PublicVehicleTrackingPage() {
             </div>
           </div>
         </div>
-      </section>
+      </header>
 
-      {/* CUERPO DE CUSTODIA: 1 col móvil con pb-32 real, 2 cols en desktop (max-w-5xl) */}
+      {/* REACOMODO INTELIGENTE: 2 COLUMNAS EN DESKTOP (max-w-5xl), 1 COLUMNA EN MÓVIL CON pb-32 */}
       <main className="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-32 lg:pb-14 flex-1">
-        <div className="grid lg:grid-cols-12 gap-5 items-start">
-          {/* COLUMNA IZQUIERDA (5 cols): Riel vertical de estaciones + Liquidación + Ubicación */}
-          <div className="lg:col-span-5 space-y-4">
-            {/* Línea de custodia conectada */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* IZQUIERDA / ARRIBA (5 cols): Línea de tiempo vertical conectada + Fecha estimada de entrega */}
+          <div className="lg:col-span-5 space-y-4 min-w-0">
             <section className="bay-slab rounded-md overflow-hidden">
-              <div className="px-4 py-2.5 bg-[#F8FAFC] border-b border-slate-200 flex items-center justify-between">
-                <h2 className="font-display font-bold uppercase tracking-wider text-sm text-[#0B0E13]">
-                  Estaciones de servicio
+              <div className="px-4 py-2.5 bg-[#0B0E13] text-white flex items-center justify-between">
+                <h2 className="font-display font-bold uppercase tracking-wider text-sm">
+                  Progreso en bahía
                 </h2>
-                <span className="font-mono text-[11px] text-slate-500 font-bold tabular-nums">
+                <span className="font-mono text-[11px] text-slate-300 font-bold tabular-nums">
                   0{vehicle.current_stage}/04
                 </span>
               </div>
@@ -305,12 +298,12 @@ export default function PublicVehicleTrackingPage() {
                           <div className="relative z-10 w-7 h-7 flex items-center justify-center shrink-0">
                             <span className="absolute inset-0 rounded-[4px] bg-[#DC2626]/25 animate-ping" />
                             <span className="relative w-7 h-7 rounded-[4px] bg-[#DC2626] text-white font-mono text-xs font-bold flex items-center justify-center tabular-nums">
-                              {stepNum}
+                              0{stepNum}
                             </span>
                           </div>
                         ) : (
                           <div className="relative z-10 w-7 h-7 rounded-[4px] bg-[#ECEEF2] border border-slate-300 text-slate-500 font-mono text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">
-                            {stepNum}
+                            0{stepNum}
                           </div>
                         )}
 
@@ -329,12 +322,12 @@ export default function PublicVehicleTrackingPage() {
 
                           {isCurrent && (
                             <span className="font-mono text-[10px] font-bold text-[#DC2626] bg-red-50 border border-red-200 px-2 py-0.5 rounded-[3px] shrink-0">
-                              EN BAHÍA
+                              EN CURSO
                             </span>
                           )}
                           {isCompleted && (
                             <span className="font-mono text-[10px] font-bold text-[#15803D] shrink-0">
-                              LISTO
+                              COMPLETADA
                             </span>
                           )}
                         </div>
@@ -343,77 +336,28 @@ export default function PublicVehicleTrackingPage() {
                   })}
                 </div>
               </div>
+
+              {/* Bloque integrado de Fecha estimada de entrega */}
+              <div className="px-4 py-3 bg-[#F8FAFC] border-t border-slate-200 flex items-center justify-between gap-2 text-xs tabular-nums">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-slate-600">
+                  <CalendarClock className="w-4 h-4 text-[#0B0E13]" aria-hidden="true" />
+                  <span>{isDelivered ? "Estado final:" : "Entrega estimada:"}</span>
+                </span>
+                <strong className="text-[#0B0E13] font-bold">
+                  {isDelivered
+                    ? "Unidad entregada"
+                    : formatExactDateTime(vehicle.estimated_delivery)}
+                </strong>
+              </div>
             </section>
 
-            {/* Estado de cuenta (solo si el taller habilitó mostrar saldo) */}
-            {vehicle.show_balance && Number(vehicle.total_amount) > 0 && (
-              <section className="bay-slab rounded-md overflow-hidden">
-                <div className="px-4 py-2.5 bg-[#F8FAFC] border-b border-slate-200 flex items-center gap-1.5">
-                  <Receipt className="w-4 h-4 text-slate-500" aria-hidden="true" />
-                  <h2 className="font-display font-bold uppercase tracking-wider text-sm text-[#0B0E13]">
-                    Estado de cuenta
-                  </h2>
-                </div>
-                <div className="p-4 divide-y divide-slate-200 text-sm tabular-nums">
-                  <div className="pb-2 flex items-center justify-between">
-                    <span className="text-slate-600">Presupuesto autorizado</span>
-                    <span className="font-semibold text-[#0B0E13]">
-                      {formatMXN(vehicle.total_amount)}
-                    </span>
-                  </div>
-                  <div className="py-2 flex items-center justify-between">
-                    <span className="text-slate-600">Anticipo registrado</span>
-                    <span className="font-semibold text-[#15803D]">
-                      - {formatMXN(vehicle.deposit_amount)}
-                    </span>
-                  </div>
-                  <div className="pt-2.5 flex items-center justify-between">
-                    <span className="font-bold text-[#0B0E13]">Saldo al recoger</span>
-                    <span className="font-display font-extrabold text-2xl text-[#0B0E13]">
-                      {formatMXN(balance)}
-                    </span>
-                  </div>
-                </div>
-              </section>
-            )}
-
-            {/* Ubicación del taller */}
-            {(workshop.address || resolvedMapsUrl) && (
-              <section className="bay-slab rounded-md p-4 space-y-3">
-                <div className="flex items-start gap-2.5">
-                  <MapPin className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" aria-hidden="true" />
-                  <div className="min-w-0 flex-1">
-                    <h2 className="font-display font-bold uppercase tracking-wider text-sm text-[#0B0E13]">
-                      Ubicación del taller
-                    </h2>
-                    {workshop.address && (
-                      <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                        {workshop.address}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                {resolvedMapsUrl && (
-                  <a
-                    href={resolvedMapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="tactile-btn w-full py-2.5 px-3 rounded-md bg-[#ECEEF2] hover:bg-slate-300/70 border border-slate-300 text-[#0B0E13] font-bold text-xs flex items-center justify-center gap-1.5 min-h-[42px]"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Abrir ubicación en Google Maps</span>
-                  </a>
-                )}
-              </section>
-            )}
-
-            {/* Botón directo a WhatsApp en Desktop */}
+            {/* CTA destacado de WhatsApp en Desktop */}
             <div className="hidden lg:block">
               <a
                 href={workshopWaUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="tactile-btn w-full bg-[#15803D] hover:bg-emerald-800 text-white font-bold text-sm py-3.5 px-4 rounded-md flex items-center justify-center gap-2 min-h-[48px]"
+                className="tactile-btn w-full bg-[#15803D] hover:bg-emerald-700 text-white font-bold text-sm py-3.5 px-4 rounded-md flex items-center justify-center gap-2 min-h-[50px]"
               >
                 <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span className="truncate">¿Dudas? Escribir a {workshop.name}</span>
@@ -421,17 +365,18 @@ export default function PublicVehicleTrackingPage() {
             </div>
           </div>
 
-          {/* COLUMNA DERECHA (7 cols): Bitácora fotográfica unificada (cero duplicación) */}
-          <div className="lg:col-span-7">
+          {/* DERECHA / ABAJO (7 cols): Feed unificado de Evidencia -> Ficha Financiera -> Ubicación Maps */}
+          <div className="lg:col-span-7 space-y-4 min-w-0">
+            {/* 1. UN SOLO FEED CRONOLÓGICO UNIFICADO DE EVIDENCIA Y AVANCES */}
             <section className="bay-slab rounded-md overflow-hidden">
               <div className="px-4 py-2.5 bg-[#0B0E13] text-white flex items-center justify-between gap-2">
                 <h2 className="font-display font-bold uppercase tracking-wider text-sm">
-                  Bitácora y evidencia fotográfica
+                  Evidencia fotográfica y avances
                 </h2>
                 <span className="font-mono text-[11px] text-slate-300 font-bold tabular-nums">
                   {totalPhotosCount > 0
                     ? `${totalPhotosCount} ${totalPhotosCount === 1 ? "FOTO" : "FOTOS"}`
-                    : `${updates.length} ${updates.length === 1 ? "REGISTRO" : "REGISTROS"}`}
+                    : `${updates.length} ${updates.length === 1 ? "AVANCE" : "AVANCES"}`}
                 </span>
               </div>
 
@@ -444,7 +389,9 @@ export default function PublicVehicleTrackingPage() {
                     <article
                       key={upd.id}
                       className={`p-4 sm:p-5 space-y-3 ${
-                        isLatest ? "bg-white" : "bg-[#F8FAFC]"
+                        isLatest
+                          ? "bg-white border-l-4 border-l-[#DC2626]"
+                          : "bg-[#F8FAFC]"
                       }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
@@ -456,7 +403,7 @@ export default function PublicVehicleTrackingPage() {
                           >
                             {tagBadgeLabel(upd.photo_tag)}
                           </span>
-                          <span className="font-display font-extrabold uppercase text-base text-[#0B0E13]">
+                          <span className="font-display font-extrabold uppercase text-base sm:text-lg text-[#0B0E13]">
                             {upd.stage_label}
                           </span>
                           {isLatest && (
@@ -503,11 +450,14 @@ export default function PublicVehicleTrackingPage() {
                                 src={url}
                                 alt={`${upd.stage_label} ${pIdx + 1}`}
                                 className={`w-full object-cover ${
-                                  upd.photos.length === 1 ? "h-56 sm:h-64" : "h-40 sm:h-48"
+                                  upd.photos.length === 1
+                                    ? "h-56 sm:h-64"
+                                    : "h-40 sm:h-48"
                                 }`}
                               />
-                              <span className="absolute bottom-2 right-2 w-8 h-8 rounded-[4px] bg-[#0B0E13]/85 text-white flex items-center justify-center">
-                                <ZoomIn className="w-4 h-4" aria-hidden="true" />
+                              <span className="absolute bottom-2 right-2 px-2 py-1 rounded-[4px] bg-[#0B0E13]/85 border border-white/15 text-white font-mono text-[10px] font-bold inline-flex items-center gap-1">
+                                <ZoomIn className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>Ampliar</span>
                               </span>
                             </button>
                           ))}
@@ -518,23 +468,96 @@ export default function PublicVehicleTrackingPage() {
                 })}
               </div>
             </section>
+
+            {/* 2. FICHA FINANCIERA (si show_balance está activo) */}
+            {vehicle.show_balance && Number(vehicle.total_amount) > 0 && (
+              <section className="bay-slab rounded-md overflow-hidden">
+                <div className="px-4 py-2.5 bg-[#0B0E13] text-white flex items-center gap-1.5">
+                  <Receipt className="w-4 h-4 text-slate-400" aria-hidden="true" />
+                  <h2 className="font-display font-bold uppercase tracking-wider text-sm">
+                    Resumen de cuenta
+                  </h2>
+                </div>
+                <div className="grid grid-cols-3 divide-x divide-slate-200 tabular-nums bg-white">
+                  <div className="p-3.5">
+                    <span className="text-[11px] font-bold uppercase text-slate-500 block">
+                      Total
+                    </span>
+                    <span className="font-display font-extrabold text-xl sm:text-2xl text-[#0B0E13] mt-0.5 block truncate">
+                      {formatMXN(vehicle.total_amount)}
+                    </span>
+                  </div>
+                  <div className="p-3.5">
+                    <span className="text-[11px] font-bold uppercase text-slate-500 block">
+                      Anticipo
+                    </span>
+                    <span className="font-display font-extrabold text-xl sm:text-2xl text-[#15803D] mt-0.5 block truncate">
+                      {formatMXN(vehicle.deposit_amount)}
+                    </span>
+                  </div>
+                  <div className="p-3.5 bg-[#F8FAFC]">
+                    <span className="text-[11px] font-bold uppercase text-[#DC2626] block">
+                      Saldo entrega
+                    </span>
+                    <span className="font-display font-extrabold text-xl sm:text-2xl text-[#0B0E13] mt-0.5 block truncate">
+                      {formatMXN(balance)}
+                    </span>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* 3. UBICACIÓN MAPS */}
+            {(workshop.address || resolvedMapsUrl) && (
+              <section className="bay-slab rounded-md p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <MapPin
+                    className="w-4 h-4 text-[#DC2626] shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0">
+                    <h2 className="font-display font-bold uppercase tracking-wider text-sm text-[#0B0E13]">
+                      Ubicación de {workshop.name}
+                    </h2>
+                    {workshop.address && (
+                      <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                        {workshop.address}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                {resolvedMapsUrl && (
+                  <a
+                    href={resolvedMapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="tactile-btn py-2.5 px-3.5 rounded-md bg-[#0B0E13] hover:bg-slate-800 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 min-h-[42px] shrink-0"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Abrir Google Maps</span>
+                  </a>
+                )}
+              </section>
+            )}
           </div>
         </div>
 
-        <footer className="pt-6 text-center">
-          <p className="text-xs text-slate-500 font-medium">
-            Seguimiento en tiempo real · Tecnología Kualli Web
+        {/* Sello discreto Kualli AutoTrack */}
+        <footer className="pt-8 text-center">
+          <p className="inline-flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#15803D]" aria-hidden="true" />
+            <span>Seguimiento en tiempo real · Kualli AutoTrack</span>
           </p>
         </footer>
       </main>
 
-      {/* DOCK INFERIOR NATIVO DE WHATSAPP EN MÓVIL */}
+      {/* BARRA FIJA INFERIOR EN MÓVIL (#15803D) PARA ESCRIBIR POR WHATSAPP AL TALLER */}
       <div className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-[#0B0E13] border-t border-white/15 px-4 pt-2.5 safe-bottom">
         <a
           href={workshopWaUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="tactile-btn w-full bg-[#15803D] hover:bg-emerald-700 text-white font-bold text-sm sm:text-base py-3.5 px-4 rounded-md flex items-center justify-center gap-2 min-h-[48px] truncate"
+          className="tactile-btn w-full bg-[#15803D] hover:bg-emerald-700 text-white font-bold text-sm sm:text-base py-3.5 px-4 rounded-md flex items-center justify-center gap-2 min-h-[48px]"
         >
           <MessageCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
           <span className="truncate">¿Dudas? Escribir a {workshop.name}</span>
@@ -548,7 +571,7 @@ export default function PublicVehicleTrackingPage() {
           aria-modal="true"
           className="fixed inset-0 z-50 bg-black/95 flex flex-col justify-between safe-top safe-bottom"
         >
-          <div className="p-4 flex items-center justify-between text-white">
+          <div className="p-4 flex items-center justify-between text-white border-b border-white/10">
             <div className="flex items-center gap-2 min-w-0">
               <span
                 className={`font-mono text-xs font-bold px-2.5 py-0.5 rounded-[3px] shrink-0 ${tagBadgeClasses(
@@ -601,10 +624,10 @@ export default function PublicVehicleTrackingPage() {
             />
           </div>
 
-          <div className="p-4 text-center text-xs text-slate-300 bg-black/70">
+          <div className="p-4 text-center text-xs text-slate-300 bg-black/80 border-t border-white/10">
             <p>{lightboxPhoto.caption}</p>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              Toca la imagen para acercar o alejar
+              Toca la fotografía para acercar o alejar
             </p>
           </div>
         </div>

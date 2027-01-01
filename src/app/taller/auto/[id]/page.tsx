@@ -9,9 +9,12 @@ import {
   Camera,
   Check,
   CheckCircle2,
+  Clock,
   Copy,
   Edit3,
   ExternalLink,
+  Eye,
+  EyeOff,
   ImagePlus,
   MessageCircle,
   PackageCheck,
@@ -57,6 +60,7 @@ export default function TallerVehicleDetailPage() {
   const [stagedPhotos, setStagedPhotos] = useState<StagedPhoto[]>([]);
   const [compressing, setCompressing] = useState(false);
   const [savingUpdate, setSavingUpdate] = useState(false);
+  const [togglingBalance, setTogglingBalance] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -73,6 +77,9 @@ export default function TallerVehicleDetailPage() {
 
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const galleryRef = useRef<HTMLInputElement>(null);
+
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
@@ -83,9 +90,6 @@ export default function TallerVehicleDetailPage() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
-
-  const cameraRef = useRef<HTMLInputElement>(null);
-  const galleryRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -194,7 +198,7 @@ export default function TallerVehicleDetailPage() {
       setVehicle(updated);
       setNote("");
       setStagedPhotos([]);
-      setFeedback("Avance registrado en la bitácora del vehículo.");
+      setFeedback("Avance guardado en la bitácora del vehículo.");
       setTimeout(() => setFeedback(null), 3500);
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo guardar el avance.");
@@ -226,6 +230,29 @@ export default function TallerVehicleDetailPage() {
       setFeedback("Unidad marcada como entregada.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo actualizar estado.");
+    }
+  }
+
+  async function handleQuickToggleShowBalance() {
+    if (!vehicle || togglingBalance) return;
+    setTogglingBalance(true);
+    setError(null);
+    try {
+      const nextVal = !vehicle.show_balance;
+      const updated = await updateVehicleMetadata(vehicle.id, {
+        show_balance: nextVal,
+      });
+      setVehicle(updated);
+      setFeedback(
+        nextVal
+          ? "Saldo ahora visible en el enlace del cliente."
+          : "Saldo oculto en el enlace del cliente."
+      );
+      setTimeout(() => setFeedback(null), 2500);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo cambiar visibilidad.");
+    } finally {
+      setTogglingBalance(false);
     }
   }
 
@@ -279,8 +306,7 @@ export default function TallerVehicleDetailPage() {
   if (loading || !workshop || !vehicle) {
     return (
       <div className="min-h-svh bg-[#ECEEF2]">
-        <div className="h-15 bg-[#0B0E13]" />
-        <div className="h-24 bg-[#131822]" />
+        <div className="h-36 bg-[#0B0E13]" />
         <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 grid lg:grid-cols-12 gap-5">
           <div className="lg:col-span-7 h-96 rounded-md bg-white border border-slate-300 animate-pulse" />
           <div className="lg:col-span-5 h-72 rounded-md bg-white border border-slate-300 animate-pulse" />
@@ -289,7 +315,10 @@ export default function TallerVehicleDetailPage() {
     );
   }
 
-  const balance = Math.max(0, vehicle.total_amount - vehicle.deposit_amount);
+  const balance = Math.max(
+    0,
+    Number(vehicle.total_amount) - Number(vehicle.deposit_amount)
+  );
   const clientWaUrl = buildClientWhatsAppUrl({
     clientPhone: vehicle.client_phone,
     clientName: vehicle.client_name,
@@ -301,82 +330,129 @@ export default function TallerVehicleDetailPage() {
   });
 
   return (
-    <div className="min-h-svh bg-[#ECEEF2] pb-12">
-      {/* Riel superior de navegación */}
-      <header className="bg-[#0B0E13] text-white sticky top-0 z-30 border-b border-white/12 safe-top">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-15 flex items-center justify-between gap-2">
+    <div className="min-h-svh bg-[#ECEEF2] pb-12 overflow-x-clip">
+      {/* PRIORIDAD #1 ARRIBA: CABECERA COMPACTA #0B0E13 + UNIDAD + BARRA RÁPIDA DE COMUNICACIÓN */}
+      <header className="bg-[#0B0E13] text-white border-b border-white/15 safe-top">
+        {/* Riel superior: regreso a /taller + edición/borrado */}
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-2 border-b border-white/10">
           <Link
             href="/taller"
-            className="tactile-btn min-h-[44px] inline-flex items-center gap-1.5 text-sm font-bold text-slate-200 hover:text-white"
+            className="tactile-btn min-h-[42px] inline-flex items-center gap-1.5 text-sm font-bold text-slate-200 hover:text-white"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>Piso del taller</span>
           </Link>
 
-          <div className="flex items-center gap-2">
-            {vehicle.order_status !== "delivered" && (
-              <button
-                type="button"
-                onClick={handleMarkDelivered}
-                className="tactile-btn inline-flex items-center gap-1.5 text-xs font-bold bg-[#131822] hover:bg-white/10 border border-white/15 px-3 rounded-md text-white min-h-[44px]"
-              >
-                <PackageCheck className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-                <span>Marcar entregado</span>
-              </button>
-            )}
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={openEditOrderModal}
               aria-label="Editar orden"
-              className="tactile-btn inline-flex items-center gap-1 text-xs font-bold bg-[#131822] hover:bg-white/10 border border-white/15 px-3 rounded-md text-slate-200 min-h-[44px]"
+              className="tactile-btn inline-flex items-center gap-1.5 text-xs font-bold bg-[#131822] hover:bg-white/10 border border-white/15 px-3 rounded-md text-slate-200 min-h-[38px]"
             >
               <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Editar</span>
+              <span>Editar datos</span>
             </button>
             <button
               type="button"
               onClick={handleDeleteOrder}
               aria-label="Eliminar orden"
-              className="tactile-btn inline-flex items-center justify-center w-11 h-11 rounded-md bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-300"
+              title="Eliminar orden"
+              className="tactile-btn inline-flex items-center justify-center w-10 h-10 rounded-md bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-300"
             >
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           </div>
         </div>
-      </header>
 
-      {/* Placa de identidad de orden empotrada en chasis oscuro */}
-      <section className="bg-[#131822] text-white border-b border-white/12">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <LicensePlateBadge value={vehicle.plate_or_folio} size="md" inverted />
-            <div className="min-w-0">
-              <h1 className="font-display font-extrabold uppercase tracking-wide text-2xl sm:text-3xl text-white leading-none truncate">
-                {vehicle.vehicle_name}
-              </h1>
-              <p className="text-xs text-slate-300 truncate mt-1 tabular-nums">
-                {vehicle.client_name} · WhatsApp {vehicle.client_phone}
-              </p>
+        {/* Placa de unidad + Barra rápida de comunicación y entrega */}
+        <div className="bg-[#131822]">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 space-y-3.5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <LicensePlateBadge value={vehicle.plate_or_folio} size="md" inverted />
+                <div className="min-w-0">
+                  <h1 className="font-display font-extrabold uppercase tracking-wide text-2xl sm:text-3xl text-white leading-none break-words">
+                    {vehicle.vehicle_name}
+                  </h1>
+                  <p className="text-xs text-slate-300 truncate mt-1 tabular-nums">
+                    {vehicle.client_name} · WhatsApp {vehicle.client_phone}
+                  </p>
+                </div>
+              </div>
+
+              <div className="shrink-0">
+                {vehicle.order_status === "delivered" ? (
+                  <span className="font-mono text-xs font-bold bg-white text-[#0B0E13] px-2.5 py-1 rounded-[4px]">
+                    ENTREGADO
+                  </span>
+                ) : vehicle.order_status === "ready" ? (
+                  <span className="font-mono text-xs font-bold bg-[#15803D] text-white px-2.5 py-1 rounded-[4px]">
+                    LISTO ENTREGA
+                  </span>
+                ) : (
+                  <span className="font-mono text-xs font-bold bg-[#DC2626] text-white px-2.5 py-1 rounded-[4px] tabular-nums">
+                    0{vehicle.current_stage}/04 · {currentStageLabel.toUpperCase()}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* BARRA RÁPIDA DE COMUNICACIÓN (sin scroll: WhatsApp #15803D + Copiar link + Ver link público + Marcar Entregado) */}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <a
+                href={clientWaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="tactile-btn flex-1 min-w-[210px] bg-[#15803D] hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm py-2.5 px-4 rounded-md inline-flex items-center justify-center gap-2 min-h-[44px]"
+              >
+                <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Avisar avance por WhatsApp</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={handleCopyClientLink}
+                title="Copiar link del cliente"
+                className="tactile-btn min-h-[44px] px-3 rounded-md border border-white/15 bg-[#0B0E13] hover:bg-white/10 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5"
+              >
+                {copied ? (
+                  <>
+                    <Check className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+                    <span>Copiado</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Copiar link</span>
+                  </>
+                )}
+              </button>
+
+              <Link
+                href={`/auto/${vehicle.public_token}`}
+                target="_blank"
+                title="Ver link público del cliente"
+                className="tactile-btn min-h-[44px] px-3 rounded-md border border-white/15 bg-[#0B0E13] hover:bg-white/10 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5"
+              >
+                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Ver link público</span>
+              </Link>
+
+              {vehicle.order_status !== "delivered" && (
+                <button
+                  type="button"
+                  onClick={handleMarkDelivered}
+                  className="tactile-btn min-h-[44px] px-3 rounded-md border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 font-bold text-xs inline-flex items-center justify-center gap-1.5"
+                >
+                  <PackageCheck className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+                  <span>Marcar Entregado</span>
+                </button>
+              )}
             </div>
           </div>
-
-          <div>
-            {vehicle.order_status === "delivered" ? (
-              <span className="font-mono text-xs font-bold bg-white text-[#0B0E13] px-2.5 py-1 rounded-[4px]">
-                ENTREGADO
-              </span>
-            ) : vehicle.order_status === "ready" ? (
-              <span className="font-mono text-xs font-bold bg-[#15803D] text-white px-2.5 py-1 rounded-[4px]">
-                LISTO ENTREGA
-              </span>
-            ) : (
-              <span className="font-mono text-xs font-bold bg-[#DC2626] text-white px-2.5 py-1 rounded-[4px] tabular-nums">
-                0{vehicle.current_stage}/04 · {currentStageLabel.toUpperCase()}
-              </span>
-            )}
-          </div>
         </div>
-      </section>
+      </header>
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 space-y-4">
         {feedback && (
@@ -397,77 +473,82 @@ export default function TallerVehicleDetailPage() {
           </div>
         )}
 
-        {/* LAYOUT 2 COLUMNAS EN DESKTOP (7 cols consola de bahía / 5 cols liquidación + bitácora) */}
-        <div className="grid lg:grid-cols-12 gap-5 items-start">
-          {/* COLUMNA IZQUIERDA (7 cols): Consola operativa del técnico */}
-          <div className="lg:col-span-7 space-y-3.5">
+        {/* LAYOUT 2 COLUMNAS EN DESKTOP (7 / 5) Y ORDEN OPERATIVO DIRECTO EN MÓVIL */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* COLUMNA PRINCIPAL (7 cols): Operación de etapa, nota rápida, fotos WebP y Guardar avance */}
+          <div className="lg:col-span-7 min-w-0">
             <section className="bay-slab rounded-md overflow-hidden">
-              <div className="bg-[#0B0E13] text-white px-4 py-2.5 flex items-center justify-between">
-                <span className="font-display font-bold uppercase tracking-wider text-sm">
-                  Consola de actualización de estación
+              <div className="bg-[#0B0E13] text-white px-4 py-3 flex items-center justify-between gap-2">
+                <span className="font-display font-extrabold uppercase tracking-wider text-base">
+                  Operación de estación en 1 mano
                 </span>
-                <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                <span className="font-mono text-[11px] text-slate-300 tabular-nums">
                   ESTACIÓN 0{selectedStage}/04
                 </span>
               </div>
 
               <form onSubmit={handleSaveStageUpdate} className="p-4 sm:p-5 space-y-4">
-                {/* Selector 2x2 troquelado de estaciones */}
-                <div className="grid grid-cols-2 gap-2">
-                  {workshop.stages.map((label, idx) => {
-                    const stepNum = (idx + 1) as 1 | 2 | 3 | 4;
-                    const isSelected = selectedStage === stepNum;
-                    const isCompleted = stepNum < vehicle.current_stage;
-                    return (
-                      <button
-                        key={stepNum}
-                        type="button"
-                        onClick={() => handleSelectStage(stepNum)}
-                        className={`tactile-btn relative px-3 py-3 rounded-md border text-left flex items-center gap-2.5 min-h-[52px] ${
-                          isSelected
-                            ? "bg-[#0B0E13] border-[#0B0E13] text-white"
-                            : "bg-[#F8FAFC] border-slate-300 text-[#0B0E13] hover:border-slate-400"
-                        }`}
-                      >
-                        <span
-                          className={`w-6 h-6 rounded-[3px] font-mono text-xs font-bold flex items-center justify-center shrink-0 tabular-nums ${
+                {/* 1. Selector visual compacto 2x2 de las 4 etapas */}
+                <div>
+                  <span className="block font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                    01 · Selecciona la etapa actual
+                  </span>
+                  <div className="grid grid-cols-2 gap-2">
+                    {workshop.stages.map((label, idx) => {
+                      const stepNum = (idx + 1) as 1 | 2 | 3 | 4;
+                      const isSelected = selectedStage === stepNum;
+                      const isCompleted = stepNum < vehicle.current_stage;
+                      return (
+                        <button
+                          key={stepNum}
+                          type="button"
+                          onClick={() => handleSelectStage(stepNum)}
+                          className={`tactile-btn relative px-3 py-3 rounded-md border text-left flex items-center gap-2.5 min-h-[54px] ${
                             isSelected
-                              ? "bg-[#DC2626] text-white"
-                              : isCompleted
-                                ? "bg-[#16A34A] text-white"
-                                : "bg-white border border-slate-300 text-slate-700"
+                              ? "bg-[#0B0E13] border-[#0B0E13] text-white"
+                              : "bg-[#F8FAFC] border-slate-300 text-[#0B0E13] hover:border-slate-500"
                           }`}
                         >
-                          {isCompleted && !isSelected ? (
-                            <Check className="w-3.5 h-3.5 stroke-[2.75]" aria-hidden="true" />
-                          ) : (
-                            stepNum
+                          <span
+                            className={`w-6 h-6 rounded-[3px] font-mono text-xs font-bold flex items-center justify-center shrink-0 tabular-nums ${
+                              isSelected
+                                ? "bg-[#DC2626] text-white"
+                                : isCompleted
+                                  ? "bg-[#16A34A] text-white"
+                                  : "bg-white border border-slate-300 text-slate-700"
+                            }`}
+                          >
+                            {isCompleted && !isSelected ? (
+                              <Check className="w-3.5 h-3.5 stroke-[2.75]" aria-hidden="true" />
+                            ) : (
+                              `0${stepNum}`
+                            )}
+                          </span>
+                          <span className="font-bold text-xs sm:text-sm leading-tight line-clamp-2">
+                            {label}
+                          </span>
+                          {isSelected && (
+                            <span className="absolute bottom-0 inset-x-0 h-[3px] bg-[#DC2626]" />
                           )}
-                        </span>
-                        <span className="font-bold text-xs sm:text-sm leading-tight line-clamp-2">
-                          {label}
-                        </span>
-                        {isSelected && (
-                          <span className="absolute bottom-0 inset-x-0 h-[3px] bg-[#DC2626]" />
-                        )}
-                      </button>
-                    );
-                  })}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
-                {/* Plantillas de nota rápida */}
-                {templatesForSelectedStage.length > 0 && (
-                  <div className="space-y-1.5">
-                    <span className="text-[11px] font-bold text-slate-600 block">
-                      Notas técnicas de 1 toque:
-                    </span>
+                {/* 2. Chips rápidos de nota en 1 toque + Campo de nota */}
+                <div className="space-y-2">
+                  <span className="block font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    02 · Nota técnica para el cliente
+                  </span>
+                  {templatesForSelectedStage.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       {templatesForSelectedStage.map((tpl, i) => (
                         <button
                           key={i}
                           type="button"
                           onClick={() => setNote(tpl)}
-                          className={`tactile-btn text-left text-xs px-3 py-1.5 rounded-[4px] border font-semibold ${
+                          className={`tactile-btn text-left text-xs px-2.5 py-1.5 rounded-[4px] border font-semibold ${
                             note === tpl
                               ? "bg-[#0B0E13] border-[#0B0E13] text-white"
                               : "bg-[#ECEEF2] hover:bg-slate-300/70 border-slate-300 text-[#0B0E13]"
@@ -477,10 +558,8 @@ export default function TallerVehicleDetailPage() {
                         </button>
                       ))}
                     </div>
-                  </div>
-                )}
+                  )}
 
-                <div>
                   <label htmlFor="stage-note" className="sr-only">
                     Nota de avance para el cliente
                   </label>
@@ -489,16 +568,16 @@ export default function TallerVehicleDetailPage() {
                     rows={2}
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
-                    placeholder={`Reporte técnico para "${workshop.stages[selectedStage - 1]}"...`}
+                    placeholder={`Escribe detalle para "${workshop.stages[selectedStage - 1]}"...`}
                     className="w-full px-3.5 py-2.5 rounded-md border border-slate-300 bg-[#F8FAFC] text-[#0B0E13] text-sm font-medium focus:bg-white transition"
                   />
                 </div>
 
-                {/* Captura fotográfica */}
-                <div className="rounded-md bg-[#F8FAFC] border border-slate-300 p-3 space-y-2.5">
+                {/* 3. Carga de foto WebP (cámara/galería) */}
+                <div className="rounded-md bg-[#F8FAFC] border border-slate-300 p-3.5 space-y-2.5">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className="text-xs font-bold text-[#0B0E13]">
-                      Fotografías de respaldo
+                    <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#0B0E13]">
+                      03 · Evidencia WebP (&lt;150 KB)
                     </span>
                     <div className="flex items-center gap-1">
                       {(["ANTES", "AVANCE", "LISTO"] as PhotoTag[]).map((tag) => (
@@ -506,9 +585,13 @@ export default function TallerVehicleDetailPage() {
                           key={tag}
                           type="button"
                           onClick={() => setPhotoTag(tag)}
-                          className={`tactile-btn font-mono px-2.5 min-h-[38px] rounded-[3px] text-[11px] font-bold ${
+                          className={`tactile-btn font-mono px-2.5 min-h-[32px] rounded-[3px] text-[11px] font-bold ${
                             photoTag === tag
-                              ? "bg-[#0B0E13] text-white"
+                              ? tag === "LISTO"
+                                ? "bg-[#15803D] text-white"
+                                : tag === "AVANCE"
+                                  ? "bg-[#DC2626] text-white"
+                                  : "bg-[#0B0E13] text-white"
                               : "bg-white border border-slate-300 text-slate-600"
                           }`}
                         >
@@ -540,10 +623,10 @@ export default function TallerVehicleDetailPage() {
                       type="button"
                       disabled={compressing}
                       onClick={() => cameraRef.current?.click()}
-                      className="tactile-btn py-2.5 px-3 rounded-md bg-white border border-slate-300 hover:border-[#0B0E13] text-[#0B0E13] font-bold text-xs flex items-center justify-center gap-1.5 min-h-[44px]"
+                      className="tactile-btn py-2.5 px-3 rounded-md bg-[#0B0E13] text-white font-bold text-xs flex items-center justify-center gap-1.5 min-h-[44px]"
                     >
                       <Camera className="w-4 h-4" aria-hidden="true" />
-                      <span>Cámara</span>
+                      <span>Cámara directa</span>
                     </button>
                     <button
                       type="button"
@@ -552,7 +635,7 @@ export default function TallerVehicleDetailPage() {
                       className="tactile-btn py-2.5 px-3 rounded-md bg-white border border-slate-300 hover:border-[#0B0E13] text-[#0B0E13] font-bold text-xs flex items-center justify-center gap-1.5 min-h-[44px]"
                     >
                       <ImagePlus className="w-4 h-4" aria-hidden="true" />
-                      <span>Galería</span>
+                      <span>Subir galería</span>
                     </button>
                   </div>
 
@@ -569,7 +652,7 @@ export default function TallerVehicleDetailPage() {
                           <img
                             src={p.previewUrl}
                             alt={`Evidencia ${idx + 1}`}
-                            className="w-full h-15 object-cover rounded-[4px] border border-slate-300"
+                            className="w-full h-16 object-cover rounded-[4px] border border-slate-300"
                           />
                           <span className="absolute bottom-1 left-1 bg-[#0B0E13]/85 text-white font-mono text-[9px] font-bold tabular-nums px-1 rounded-[2px]">
                             {p.sizeKB} KB
@@ -592,133 +675,121 @@ export default function TallerVehicleDetailPage() {
                   )}
                 </div>
 
-                {/* Actuador primario */}
+                {/* 4. CTA primario #DC2626 */}
                 <button
                   type="submit"
                   disabled={savingUpdate || compressing}
-                  className="tactile-btn w-full bg-[#DC2626] hover:bg-red-700 text-white font-display font-bold uppercase tracking-wider text-lg py-3.5 rounded-md disabled:opacity-60 min-h-[50px]"
+                  className="tactile-btn w-full bg-[#DC2626] hover:bg-red-700 text-white font-display font-bold uppercase tracking-wider text-lg py-3.5 rounded-md disabled:opacity-60 min-h-[52px]"
                 >
-                  {savingUpdate ? "Registrando avance..." : "Guardar avance en bitácora"}
+                  {savingUpdate ? "Guardando en bitácora..." : "Guardar avance"}
                 </button>
               </form>
             </section>
-
-            {/* Consola oscura de despacho al cliente por WhatsApp */}
-            <section className="rounded-md bg-[#0B0E13] p-2.5 flex items-center gap-2 border border-slate-800">
-              <a
-                href={clientWaUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="tactile-btn flex-1 bg-[#15803D] hover:bg-emerald-700 text-white font-bold text-sm sm:text-base py-3 px-4 rounded-md flex items-center justify-center gap-2 min-h-[46px]"
-              >
-                <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Avisar por WhatsApp</span>
-              </a>
-
-              <button
-                type="button"
-                onClick={handleCopyClientLink}
-                title="Copiar link del cliente"
-                aria-label="Copiar link del cliente"
-                className="tactile-btn min-h-[46px] px-3.5 rounded-md border border-white/15 bg-[#131822] hover:bg-white/10 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 shrink-0"
-              >
-                {copied ? (
-                  <>
-                    <Check className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-                    <span className="hidden sm:inline">Copiado</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-4 h-4" aria-hidden="true" />
-                    <span className="hidden sm:inline">Copiar link</span>
-                  </>
-                )}
-              </button>
-
-              <Link
-                href={`/auto/${vehicle.public_token}`}
-                target="_blank"
-                title="Ver vista cliente"
-                aria-label="Ver vista cliente"
-                className="tactile-btn min-h-[46px] px-3.5 rounded-md border border-white/15 bg-[#131822] hover:bg-white/10 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 shrink-0"
-              >
-                <ExternalLink className="w-4 h-4" aria-hidden="true" />
-                <span className="hidden sm:inline">Vista cliente</span>
-              </Link>
-            </section>
           </div>
 
-          {/* COLUMNA DERECHA (5 cols): Liquidación financiera + Bitácora cronológica */}
-          <aside className="lg:col-span-5 space-y-4">
+          {/* COLUMNA SECUNDARIA (5 cols): Resumen financiero con switch + Bitácora cronológica */}
+          <aside className="lg:col-span-5 min-w-0 space-y-4">
+            {/* Resumen financiero */}
             <section className="bay-slab rounded-md overflow-hidden">
-              <div className="px-4 py-2.5 bg-[#F8FAFC] border-b border-slate-200 flex items-center justify-between">
-                <span className="font-display font-bold uppercase tracking-wider text-sm text-[#0B0E13] inline-flex items-center gap-1.5">
-                  <Receipt className="w-4 h-4 text-slate-500" aria-hidden="true" />
-                  Liquidación y entrega
+              <div className="px-4 py-2.5 bg-[#0B0E13] text-white flex items-center justify-between gap-2">
+                <span className="font-display font-bold uppercase tracking-wider text-sm inline-flex items-center gap-1.5">
+                  <Receipt className="w-4 h-4 text-slate-400" aria-hidden="true" />
+                  <span>Resumen financiero</span>
                 </span>
                 <button
                   type="button"
                   onClick={openEditOrderModal}
-                  className="text-xs font-bold text-[#1D4ED8] hover:underline"
+                  className="font-mono text-[11px] font-bold text-red-400 hover:text-red-300"
                 >
-                  Editar montos
+                  EDITAR MONTOS
                 </button>
               </div>
 
               <div className="grid grid-cols-3 divide-x divide-slate-200 border-b border-slate-200 tabular-nums">
                 <div className="p-3">
-                  <span className="text-[11px] font-semibold text-slate-500 block">
+                  <span className="text-[11px] font-bold uppercase text-slate-500 block">
                     Presupuesto
                   </span>
-                  <span className="font-display font-extrabold text-xl text-[#0B0E13]">
+                  <span className="font-display font-extrabold text-xl text-[#0B0E13] mt-0.5 block truncate">
                     {formatMXN(vehicle.total_amount)}
                   </span>
                 </div>
                 <div className="p-3">
-                  <span className="text-[11px] font-semibold text-slate-500 block">
+                  <span className="text-[11px] font-bold uppercase text-slate-500 block">
                     Anticipo
                   </span>
-                  <span className="font-display font-extrabold text-xl text-[#15803D]">
+                  <span className="font-display font-extrabold text-xl text-[#15803D] mt-0.5 block truncate">
                     {formatMXN(vehicle.deposit_amount)}
                   </span>
                 </div>
                 <div className="p-3 bg-[#F8FAFC]">
-                  <span className="text-[11px] font-bold text-slate-600 block">
-                    Por cobrar
+                  <span className="text-[11px] font-bold uppercase text-[#DC2626] block">
+                    Saldo
                   </span>
-                  <span className="font-display font-extrabold text-xl text-[#0B0E13]">
+                  <span className="font-display font-extrabold text-xl text-[#0B0E13] mt-0.5 block truncate">
                     {formatMXN(balance)}
                   </span>
                 </div>
               </div>
 
-              <div className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-                <span className="inline-flex items-center gap-1.5 tabular-nums">
-                  <CalendarClock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-                  Entrega: <strong className="text-[#0B0E13]">{formatDateTimeMX(vehicle.estimated_delivery)}</strong>
-                </span>
-                <span className="font-semibold">
-                  {vehicle.show_balance ? "Saldo visible al cliente" : "Saldo oculto al cliente"}
-                </span>
+              <div className="p-3.5 space-y-2.5 bg-white">
+                {/* Switch directo de visibilidad al cliente */}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#0B0E13] inline-flex items-center gap-1.5">
+                    {vehicle.show_balance ? (
+                      <Eye className="w-3.5 h-3.5 text-[#15803D]" aria-hidden="true" />
+                    ) : (
+                      <EyeOff className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                    )}
+                    <span>Mostrar saldo en link del cliente</span>
+                  </span>
+
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={vehicle.show_balance}
+                    disabled={togglingBalance}
+                    onClick={handleQuickToggleShowBalance}
+                    className={`tactile-btn relative w-11 h-6 rounded-full transition-colors ${
+                      vehicle.show_balance ? "bg-[#15803D]" : "bg-slate-300"
+                    }`}
+                  >
+                    <span
+                      className={`block w-4 h-4 rounded-full bg-white transition-transform ${
+                        vehicle.show_balance ? "translate-x-6" : "translate-x-1"
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-2 text-xs text-slate-600 tabular-nums">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CalendarClock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                    <span>Entrega estimada:</span>
+                  </span>
+                  <strong className="text-[#0B0E13]">
+                    {formatDateTimeMX(vehicle.estimated_delivery)}
+                  </strong>
+                </div>
               </div>
             </section>
 
-            {/* Bitácora cronológica */}
+            {/* Bitácora cronológica limpia con miniaturas y etiquetas */}
             <section className="bay-slab rounded-md overflow-hidden">
-              <div className="px-4 py-2.5 bg-[#F8FAFC] border-b border-slate-200 flex items-center justify-between">
-                <h2 className="font-display font-bold uppercase tracking-wider text-sm text-[#0B0E13]">
-                  Bitácora de custodia
+              <div className="px-4 py-2.5 bg-[#0B0E13] text-white flex items-center justify-between">
+                <h2 className="font-display font-bold uppercase tracking-wider text-sm">
+                  Bitácora cronológica
                 </h2>
-                <span className="font-mono text-[11px] text-slate-500 font-bold tabular-nums">
+                <span className="font-mono text-[11px] text-slate-300 font-bold tabular-nums">
                   {vehicle.updates.length} REG.
                 </span>
               </div>
 
               <div className="divide-y divide-slate-200">
                 {vehicle.updates.map((upd) => (
-                  <div key={upd.id} className="p-3.5 space-y-2">
+                  <div key={upd.id} className="p-3.5 space-y-2 bg-white">
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         <span
                           className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded-[3px] text-white ${
                             upd.photo_tag === "LISTO"
@@ -728,13 +799,14 @@ export default function TallerVehicleDetailPage() {
                                 : "bg-[#0B0E13]"
                           }`}
                         >
-                          {upd.photo_tag === "ANTES" ? "ANTES / Recepción" : upd.photo_tag}
+                          {upd.photo_tag === "ANTES" ? "ANTES" : upd.photo_tag}
                         </span>
-                        <span className="text-xs font-bold text-[#0B0E13]">
+                        <span className="font-display font-extrabold uppercase text-sm text-[#0B0E13]">
                           {upd.stage_label}
                         </span>
                       </div>
-                      <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                      <span className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-400 tabular-nums">
+                        <Clock className="w-3 h-3" aria-hidden="true" />
                         {formatDateTimeMX(upd.created_at)}
                       </span>
                     </div>
@@ -752,7 +824,7 @@ export default function TallerVehicleDetailPage() {
                             key={i}
                             type="button"
                             onClick={() => setLightboxUrl(url)}
-                            className="block overflow-hidden rounded-[4px] border border-slate-300"
+                            className="tactile-btn block overflow-hidden rounded-[4px] border border-slate-300 bg-[#0B0E13]"
                           >
                             <img
                               src={url}
@@ -773,25 +845,25 @@ export default function TallerVehicleDetailPage() {
 
       {/* MODAL EDITAR EXPEDIENTE */}
       {showEditModal && (
-        <div className="fixed inset-0 z-50 bg-[#0B0E13]/80 flex items-end sm:items-center justify-center sm:p-4">
+        <div className="fixed inset-0 z-50 bg-[#0B0E13]/85 flex items-end sm:items-center justify-center sm:p-4">
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="edit-order-title"
-            className="bg-white w-full sm:max-w-md sm:rounded-md rounded-t-lg max-h-[92dvh] flex flex-col border border-slate-300 overflow-hidden"
+            className="bg-white w-full sm:max-w-md sm:rounded-md rounded-t-md max-h-[92dvh] flex flex-col border border-slate-300 overflow-hidden"
           >
             <div className="bg-[#0B0E13] text-white px-5 py-3.5 flex items-center justify-between">
               <h3
                 id="edit-order-title"
                 className="font-display font-extrabold uppercase tracking-wide text-lg"
               >
-                Editar expediente
+                Editar orden y cobro
               </h3>
               <button
                 type="button"
                 aria-label="Cerrar edición"
                 onClick={() => setShowEditModal(false)}
-                className="p-1.5 rounded-md bg-[#131822] text-slate-300 hover:text-white"
+                className="p-1.5 rounded-md bg-[#131822] border border-white/15 text-slate-300 hover:text-white"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -807,7 +879,7 @@ export default function TallerVehicleDetailPage() {
                   required
                   value={editVehicleName}
                   onChange={(e) => setEditVehicleName(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-md border border-slate-300 font-semibold"
+                  className="w-full px-3 py-2.5 rounded-md border border-slate-300 bg-[#F8FAFC] font-semibold"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2.5">
@@ -820,7 +892,7 @@ export default function TallerVehicleDetailPage() {
                     required
                     value={editPlate}
                     onChange={(e) => setEditPlate(e.target.value.toUpperCase())}
-                    className="w-full px-3 py-2.5 rounded-md border border-slate-300 font-mono font-bold uppercase"
+                    className="w-full px-3 py-2.5 rounded-md border border-slate-300 bg-[#F8FAFC] font-mono font-bold uppercase"
                   />
                 </div>
                 <div>
@@ -838,7 +910,7 @@ export default function TallerVehicleDetailPage() {
                         e.target.value.replace(/\D/g, "").slice(0, 10)
                       )
                     }
-                    className="w-full px-3 py-2.5 rounded-md border border-slate-300 font-semibold tabular-nums"
+                    className="w-full px-3 py-2.5 rounded-md border border-slate-300 bg-[#F8FAFC] font-semibold tabular-nums"
                   />
                 </div>
               </div>
@@ -851,7 +923,7 @@ export default function TallerVehicleDetailPage() {
                   required
                   value={editClientName}
                   onChange={(e) => setEditClientName(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-md border border-slate-300 font-semibold"
+                  className="w-full px-3 py-2.5 rounded-md border border-slate-300 bg-[#F8FAFC] font-semibold"
                 />
               </div>
               <div>
@@ -862,7 +934,7 @@ export default function TallerVehicleDetailPage() {
                   type="datetime-local"
                   value={editDelivery}
                   onChange={(e) => setEditDelivery(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-md border border-slate-300 tabular-nums"
+                  className="w-full px-3 py-2.5 rounded-md border border-slate-300 bg-[#F8FAFC] tabular-nums"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2.5">
@@ -875,7 +947,7 @@ export default function TallerVehicleDetailPage() {
                     min="0"
                     value={editTotal}
                     onChange={(e) => setEditTotal(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-md border border-slate-300 font-semibold tabular-nums"
+                    className="w-full px-3 py-2.5 rounded-md border border-slate-300 bg-[#F8FAFC] font-semibold tabular-nums"
                   />
                 </div>
                 <div>
@@ -887,7 +959,7 @@ export default function TallerVehicleDetailPage() {
                     min="0"
                     value={editDeposit}
                     onChange={(e) => setEditDeposit(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-md border border-slate-300 font-semibold tabular-nums"
+                    className="w-full px-3 py-2.5 rounded-md border border-slate-300 bg-[#F8FAFC] font-semibold tabular-nums"
                   />
                 </div>
               </div>
@@ -896,7 +968,7 @@ export default function TallerVehicleDetailPage() {
                   type="checkbox"
                   checked={editShowBalance}
                   onChange={(e) => setEditShowBalance(e.target.checked)}
-                  className="w-4 h-4 accent-[#0B0E13]"
+                  className="w-4 h-4 accent-[#DC2626]"
                 />
                 <span className="text-xs font-bold text-slate-700">
                   Mostrar saldo pendiente en el enlace público del cliente
@@ -905,7 +977,7 @@ export default function TallerVehicleDetailPage() {
 
               <button
                 type="submit"
-                className="tactile-btn w-full bg-[#0B0E13] hover:bg-slate-800 text-white font-display font-bold uppercase tracking-wider text-lg py-3.5 rounded-md min-h-[48px]"
+                className="tactile-btn w-full bg-[#DC2626] hover:bg-red-700 text-white font-display font-bold uppercase tracking-wider text-lg py-3.5 rounded-md min-h-[48px]"
               >
                 Guardar cambios
               </button>
@@ -924,7 +996,7 @@ export default function TallerVehicleDetailPage() {
             type="button"
             aria-label="Cerrar imagen"
             onClick={() => setLightboxUrl(null)}
-            className="absolute top-4 right-4 p-2.5 rounded-full bg-white/15 text-white"
+            className="absolute top-4 right-4 w-11 h-11 rounded-md bg-white/15 text-white flex items-center justify-center"
           >
             <X className="w-6 h-6" aria-hidden="true" />
           </button>
