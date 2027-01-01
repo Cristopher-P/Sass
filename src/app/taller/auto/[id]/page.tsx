@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
+  CalendarClock,
   Camera,
   Check,
   CheckCircle2,
@@ -14,6 +15,7 @@ import {
   ImagePlus,
   MessageCircle,
   PackageCheck,
+  Receipt,
   Trash2,
   X,
 } from "lucide-react";
@@ -31,6 +33,7 @@ import {
   QUICK_NOTE_TEMPLATES,
 } from "@/lib/constants";
 import { compressImageToWebP } from "@/lib/image-compressor";
+import { LicensePlateBadge } from "@/components/LicensePlateBadge";
 import { PhotoTag, VehicleWithUpdates, Workshop } from "@/lib/types";
 
 interface StagedPhoto {
@@ -48,7 +51,6 @@ export default function TallerVehicleDetailPage() {
   const [vehicle, setVehicle] = useState<VehicleWithUpdates | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Estado para actualizar etapa + nota + fotos en 1 toque
   const [selectedStage, setSelectedStage] = useState<1 | 2 | 3 | 4>(1);
   const [note, setNote] = useState("");
   const [photoTag, setPhotoTag] = useState<PhotoTag>("AVANCE");
@@ -59,7 +61,6 @@ export default function TallerVehicleDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  // Modal de edición de datos/saldo de la orden
   const [showEditModal, setShowEditModal] = useState(false);
   const [editVehicleName, setEditVehicleName] = useState("");
   const [editPlate, setEditPlate] = useState("");
@@ -70,7 +71,6 @@ export default function TallerVehicleDetailPage() {
   const [editDeposit, setEditDeposit] = useState("");
   const [editShowBalance, setEditShowBalance] = useState(true);
 
-  // Lightbox para revisar fotos
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
   const cameraRef = useRef<HTMLInputElement>(null);
@@ -183,7 +183,7 @@ export default function TallerVehicleDetailPage() {
       setVehicle(updated);
       setNote("");
       setStagedPhotos([]);
-      setFeedback("Avance guardado en la bitácora del cliente.");
+      setFeedback("Avance registrado en la bitácora del vehículo.");
       setTimeout(() => setFeedback(null), 3500);
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo guardar el avance.");
@@ -199,7 +199,7 @@ export default function TallerVehicleDetailPage() {
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
-      setFeedback(`Link del cliente: ${publicUrl}`);
+      setFeedback(`Enlace del cliente: ${publicUrl}`);
     }
   }
 
@@ -212,7 +212,7 @@ export default function TallerVehicleDetailPage() {
       });
       setVehicle(updated);
       setSelectedStage(4);
-      setFeedback("Orden marcada como Entregada.");
+      setFeedback("Vehículo marcado como entregado.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo actualizar estado.");
     }
@@ -255,25 +255,28 @@ export default function TallerVehicleDetailPage() {
 
   async function handleDeleteOrder() {
     if (!vehicle) return;
-    const confirmed = window.confirm(
-      `¿Seguro que deseas eliminar la orden de ${vehicle.vehicle_name} (${vehicle.plate_or_folio})?`
-    );
-    if (!confirmed) return;
+    if (!vehicle.is_demo) {
+      const confirmed = window.confirm(
+        `¿Seguro que deseas eliminar la orden de ${vehicle.vehicle_name} (${vehicle.plate_or_folio})?`
+      );
+      if (!confirmed) return;
+    }
     await deleteWorkshopVehicle(vehicle.id);
     router.replace("/taller");
   }
 
   if (loading || !workshop || !vehicle) {
     return (
-      <main className="min-h-svh bg-[#F1F5F9] flex items-center justify-center">
-        <span className="text-sm font-semibold text-slate-600">
-          Cargando orden...
-        </span>
-      </main>
+      <div className="min-h-svh bg-[#F4F5F7]">
+        <div className="h-15 bg-[#090D16]" />
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 grid lg:grid-cols-12 gap-5">
+          <div className="lg:col-span-7 h-96 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+          <div className="lg:col-span-5 h-72 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+        </div>
+      </div>
     );
   }
 
-  const accentColor = workshop.accent_color || "#1D4ED8";
   const balance = Math.max(0, vehicle.total_amount - vehicle.deposit_amount);
   const clientWaUrl = buildClientWhatsAppUrl({
     clientPhone: vehicle.client_phone,
@@ -286,32 +289,42 @@ export default function TallerVehicleDetailPage() {
   });
 
   return (
-    <div className="min-h-svh bg-[#F1F5F9] pb-10">
-      {/* Barra superior */}
-      <header className="bg-[#0F172A] text-white sticky top-0 z-30">
-        <div className="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+    <div className="min-h-svh bg-[#F4F5F7] pb-12">
+      {/* Barra superior compacta (#090D16) */}
+      <header className="bg-[#090D16] text-white sticky top-0 z-30 border-b border-white/10">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-15 flex items-center justify-between gap-2">
           <Link
             href="/taller"
-            className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-200 py-1"
+            className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-200 hover:text-white py-1"
           >
             <ArrowLeft className="w-4 h-4" />
-            Volver
+            <span>Piso del taller</span>
           </Link>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
+            {vehicle.order_status !== "delivered" && (
+              <button
+                type="button"
+                onClick={handleMarkDelivered}
+                className="inline-flex items-center gap-1.5 text-xs font-bold bg-white/[0.08] hover:bg-white/[0.14] border border-white/12 px-3 py-1.5 rounded-lg text-white transition"
+              >
+                <PackageCheck className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Marcar entregado</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={openEditOrderModal}
-              className="inline-flex items-center gap-1 text-xs font-bold bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-lg text-slate-200"
+              className="inline-flex items-center gap-1 text-xs font-bold bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 px-2.5 py-1.5 rounded-lg text-slate-200"
             >
               <Edit3 className="w-3.5 h-3.5" />
-              Editar
+              <span className="hidden sm:inline">Editar</span>
             </button>
             <button
               type="button"
               onClick={handleDeleteOrder}
               aria-label="Eliminar orden"
-              className="inline-flex items-center gap-1 text-xs font-bold bg-red-950/70 border border-red-800/60 px-2.5 py-1.5 rounded-lg text-red-300"
+              className="inline-flex items-center gap-1 text-xs font-bold bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 px-2.5 py-1.5 rounded-lg text-red-300"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -319,401 +332,422 @@ export default function TallerVehicleDetailPage() {
         </div>
       </header>
 
-      <main className="max-w-2xl mx-auto px-4 pt-4 space-y-4">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 space-y-4">
         {feedback && (
-          <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm font-bold text-emerald-800 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-sm font-bold text-emerald-900 flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />
             <span>{feedback}</span>
           </div>
         )}
         {error && (
-          <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm font-semibold text-red-700">
+          <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700">
             {error}
           </div>
         )}
 
-        {/* RESUMEN DEL VEHÍCULO Y BOTÓN GIGANTE WHATSAPP */}
-        <section className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3.5">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-mono text-xs font-bold bg-slate-100 border border-slate-300 px-2.5 py-0.5 rounded text-slate-800">
-                  {vehicle.plate_or_folio}
-                </span>
-                {vehicle.order_status === "delivered" ? (
-                  <span className="text-xs font-bold bg-slate-800 text-white px-2.5 py-0.5 rounded-full">
-                    Entregado
-                  </span>
-                ) : vehicle.order_status === "ready" ? (
-                  <span className="text-xs font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">
-                    Listo para entrega
-                  </span>
-                ) : (
-                  <span className="text-xs font-bold bg-blue-50 text-blue-700 px-2.5 py-0.5 rounded-full">
-                    Etapa {vehicle.current_stage}/4 · {currentStageLabel}
-                  </span>
-                )}
-              </div>
-              <h1 className="font-extrabold text-xl text-slate-900 mt-1.5">
+        {/* Cabecera compacta de la orden */}
+        <section className="card-elevated rounded-2xl px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <LicensePlateBadge value={vehicle.plate_or_folio} size="md" />
+            <div className="min-w-0">
+              <h1 className="font-extrabold text-base sm:text-lg text-[#0F172A] leading-tight truncate">
                 {vehicle.vehicle_name}
               </h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Cliente: <strong className="text-slate-800">{vehicle.client_name}</strong> ·{" "}
-                <span className="font-mono">{vehicle.client_phone}</span>
+              <p className="text-xs text-slate-500 truncate mt-0.5 tabular-nums">
+                {vehicle.client_name} · {vehicle.client_phone}
               </p>
-              {vehicle.estimated_delivery && (
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Entrega estimada:{" "}
-                  <strong className="text-slate-700">
-                    {formatDateTimeMX(vehicle.estimated_delivery)}
-                  </strong>
-                </p>
-              )}
             </div>
           </div>
 
-          {vehicle.total_amount > 0 && (
-            <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-xs">
-              <div>
-                <span className="text-slate-500 block">Total</span>
-                <span className="font-mono font-bold text-slate-800">
-                  {formatMXN(vehicle.total_amount)}
-                </span>
-              </div>
-              <div>
-                <span className="text-slate-500 block">Anticipo</span>
-                <span className="font-mono font-bold text-emerald-700">
-                  {formatMXN(vehicle.deposit_amount)}
-                </span>
-              </div>
-              <div>
-                <span className="text-slate-500 block">Saldo</span>
-                <span className="font-mono font-extrabold text-slate-900">
-                  {formatMXN(balance)}
-                </span>
-              </div>
-            </div>
-          )}
+          <div className="flex items-center gap-2">
+            {vehicle.order_status === "delivered" ? (
+              <span className="text-xs font-bold bg-[#0F172A] text-white px-2.5 py-1 rounded-full">
+                Entregado
+              </span>
+            ) : vehicle.order_status === "ready" ? (
+              <span className="text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-full">
+                Listo para entrega
+              </span>
+            ) : (
+              <span className="text-xs font-bold bg-blue-50 text-[#2563EB] border border-blue-200 px-2.5 py-1 rounded-full tabular-nums">
+                Etapa {vehicle.current_stage}/4 · {currentStageLabel}
+              </span>
+            )}
+          </div>
+        </section>
 
-          {/* BOTÓN VERDE GIGANTE: AVISAR AVANCE AL CLIENTE POR WHATSAPP */}
-          <a
-            href={clientWaUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-full bg-[#16A34A] hover:bg-emerald-700 text-white font-extrabold text-base py-4 px-4 rounded-xl shadow-md flex items-center justify-center gap-2.5 active:scale-[0.99] transition text-center"
-          >
-            <MessageCircle className="w-5 h-5 shrink-0" />
-            <span>Avisar avance al cliente por WhatsApp</span>
-          </a>
+        {/* LAYOUT 2 COLUMNAS EN DESKTOP (7 cols operación / 5 cols finanzas + bitácora) */}
+        <div className="grid lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+          {/* COLUMNA IZQUIERDA (7 cols): Operación rápida del mecánico en 1 pantalla */}
+          <div className="lg:col-span-7 space-y-3.5">
+            <section className="card-elevated rounded-2xl p-4 sm:p-5 space-y-4">
+              <form onSubmit={handleSaveStageUpdate} className="space-y-3.5">
+                {/* Selector compacto 2x2 de las 4 etapas */}
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-bold text-[#0F172A]">
+                      Etapa actual del vehículo
+                    </span>
+                    <span className="text-[11px] text-slate-500 tabular-nums">
+                      Paso {selectedStage} de 4
+                    </span>
+                  </div>
 
-          {/* ACCIONES RÁPIDAS: COPIAR LINK / VER LINK / MARCAR ENTREGADO */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={handleCopyClientLink}
-              className="py-2.5 px-3 rounded-xl border border-slate-300 bg-white text-slate-800 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98]"
-            >
-              {copied ? (
-                <>
-                  <Check className="w-4 h-4 text-emerald-600" />
-                  ¡Link copiado!
-                </>
-              ) : (
-                <>
-                  <Copy className="w-4 h-4" />
-                  Copiar link del cliente
-                </>
-              )}
-            </button>
+                  <div className="grid grid-cols-2 gap-2">
+                    {workshop.stages.map((label, idx) => {
+                      const stepNum = (idx + 1) as 1 | 2 | 3 | 4;
+                      const isSelected = selectedStage === stepNum;
+                      const isCompleted = stepNum < vehicle.current_stage;
+                      return (
+                        <button
+                          key={stepNum}
+                          type="button"
+                          onClick={() => handleSelectStage(stepNum)}
+                          className={`px-3 py-2.5 rounded-xl border text-left transition flex items-center gap-2.5 active:scale-[0.99] ${
+                            isSelected
+                              ? "bg-[#2563EB] border-[#2563EB] text-white"
+                              : "bg-[#F8FAFC] border-slate-200 text-[#0F172A] hover:border-slate-300"
+                          }`}
+                        >
+                          <span
+                            className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0 tabular-nums ${
+                              isSelected
+                                ? "bg-white/20 text-white"
+                                : isCompleted
+                                  ? "bg-[#16A34A] text-white"
+                                  : "bg-white border border-slate-300 text-slate-600"
+                            }`}
+                          >
+                            {isCompleted && !isSelected ? (
+                              <Check className="w-3.5 h-3.5 stroke-[2.75]" />
+                            ) : (
+                              stepNum
+                            )}
+                          </span>
+                          <span className="font-bold text-xs sm:text-sm leading-tight line-clamp-2">
+                            {label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
-            <Link
-              href={`/auto/${vehicle.public_token}`}
-              target="_blank"
-              className="py-2.5 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98]"
-            >
-              <ExternalLink className="w-4 h-4" />
-              Abrir link público
-            </Link>
+                {/* Chips tipo píldora para notas rápidas (cero signo + duplicado) */}
+                {templatesForSelectedStage.length > 0 && (
+                  <div className="space-y-1.5">
+                    <span className="text-[11px] font-semibold text-slate-500 block">
+                      Notas sugeridas (toca para rellenar):
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {templatesForSelectedStage.map((tpl, i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() => setNote(tpl)}
+                          className={`text-left text-xs px-3 py-1.5 rounded-full border font-medium transition active:scale-[0.99] ${
+                            note === tpl
+                              ? "bg-blue-50 border-[#2563EB] text-[#2563EB]"
+                              : "bg-[#F4F5F7] hover:bg-slate-200/70 border-slate-200 text-slate-700"
+                          }`}
+                        >
+                          {tpl}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
-            {vehicle.order_status !== "delivered" && (
+                {/* Nota corta */}
+                <div>
+                  <textarea
+                    rows={2}
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder={`Escribe nota de avance para "${workshop.stages[selectedStage - 1]}"...`}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-[#F8FAFC] text-[#0F172A] text-sm focus:bg-white transition"
+                  />
+                </div>
+
+                {/* Cámara / Galería compacta */}
+                <div className="rounded-xl bg-[#F8FAFC] border border-slate-200 p-3 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-xs font-bold text-[#0F172A]">
+                      Evidencia fotográfica
+                    </span>
+                    <div className="flex items-center gap-1">
+                      {(["ANTES", "AVANCE", "LISTO"] as PhotoTag[]).map((tag) => (
+                        <button
+                          key={tag}
+                          type="button"
+                          onClick={() => setPhotoTag(tag)}
+                          className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition ${
+                            photoTag === tag
+                              ? "bg-[#2563EB] text-white"
+                              : "bg-white border border-slate-200 text-slate-600"
+                          }`}
+                        >
+                          {tag === "ANTES" ? "ANTES" : tag}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <input
+                    ref={cameraRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={(e) => handlePhotosSelected(e.target.files)}
+                    className="hidden"
+                  />
+                  <input
+                    ref={galleryRef}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={(e) => handlePhotosSelected(e.target.files)}
+                    className="hidden"
+                  />
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={compressing}
+                      onClick={() => cameraRef.current?.click()}
+                      className="py-2.5 px-3 rounded-xl bg-white border border-slate-300 hover:border-slate-400 text-[#0F172A] font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99]"
+                    >
+                      <Camera className="w-4 h-4" />
+                      <span>Cámara</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={compressing}
+                      onClick={() => galleryRef.current?.click()}
+                      className="py-2.5 px-3 rounded-xl bg-white border border-slate-300 hover:border-slate-400 text-[#0F172A] font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99]"
+                    >
+                      <ImagePlus className="w-4 h-4" />
+                      <span>Galería</span>
+                    </button>
+                  </div>
+
+                  {compressing && (
+                    <p className="text-xs font-semibold text-[#2563EB]">
+                      Comprimiendo fotos a WebP ligero...
+                    </p>
+                  )}
+
+                  {stagedPhotos.length > 0 && (
+                    <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 pt-1">
+                      {stagedPhotos.map((p, idx) => (
+                        <div key={idx} className="relative">
+                          <img
+                            src={p.previewUrl}
+                            alt={`Evidencia ${idx + 1}`}
+                            className="w-full h-15 object-cover rounded-lg border border-slate-300"
+                          />
+                          <span className="absolute bottom-1 left-1 bg-[#090D16]/85 text-white text-[9px] font-semibold tabular-nums px-1 rounded">
+                            {p.sizeKB} KB
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setStagedPhotos((prev) =>
+                                prev.filter((_, i) => i !== idx)
+                              )
+                            }
+                            className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-600 text-white flex items-center justify-center"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* CTA primario operativo (#0F172A) */}
+                <button
+                  type="submit"
+                  disabled={savingUpdate || compressing}
+                  className="w-full bg-[#0F172A] hover:bg-slate-800 text-white font-bold text-base py-3.5 rounded-xl disabled:opacity-60 active:scale-[0.99] transition"
+                >
+                  {savingUpdate ? "Guardando avance..." : "Guardar avance"}
+                </button>
+              </form>
+            </section>
+
+            {/* Barra limpia de comunicación con el cliente: WhatsApp verde + íconos compactos */}
+            <section className="card-elevated rounded-2xl p-3 flex items-center gap-2">
+              <a
+                href={clientWaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex-1 bg-[#16A34A] hover:bg-emerald-700 text-white font-bold text-sm sm:text-base py-3 px-4 rounded-xl flex items-center justify-center gap-2 active:scale-[0.99] transition"
+              >
+                <MessageCircle className="w-4 h-4 shrink-0" />
+                <span>Avisar por WhatsApp</span>
+              </a>
+
               <button
                 type="button"
-                onClick={handleMarkDelivered}
-                className="col-span-2 sm:col-span-1 py-2.5 px-3 rounded-xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98]"
+                onClick={handleCopyClientLink}
+                title="Copiar link del cliente"
+                aria-label="Copiar link del cliente"
+                className="h-12 px-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-[#0F172A] font-bold text-xs inline-flex items-center justify-center gap-1.5 shrink-0 active:scale-[0.98] transition"
               >
-                <PackageCheck className="w-4 h-4" />
-                Marcar como Entregado
+                {copied ? (
+                  <>
+                    <Check className="w-4 h-4 text-[#16A34A]" />
+                    <span className="hidden sm:inline">Copiado</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4" />
+                    <span className="hidden sm:inline">Copiar link</span>
+                  </>
+                )}
               </button>
-            )}
-          </div>
-        </section>
 
-        {/* OPERACIÓN EN 1 TOQUE: CAMBIAR ETAPA + NOTA RÁPIDA + SUBIR FOTOS */}
-        <section className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-4">
-          <div>
-            <h2 className="font-extrabold text-base text-slate-900">
-              Actualizar etapa y subir evidencia
-            </h2>
-            <p className="text-xs text-slate-500">
-              Selecciona la etapa actual, agrega fotos o usa una nota rápida de 1 toque.
-            </p>
-          </div>
-
-          <form onSubmit={handleSaveStageUpdate} className="space-y-4">
-            {/* 4 Botones grandes de etapas */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {workshop.stages.map((label, idx) => {
-                const stepNum = (idx + 1) as 1 | 2 | 3 | 4;
-                const isSelected = selectedStage === stepNum;
-                const isCompleted = stepNum < vehicle.current_stage;
-                return (
-                  <button
-                    key={stepNum}
-                    type="button"
-                    onClick={() => handleSelectStage(stepNum)}
-                    style={
-                      isSelected
-                        ? { backgroundColor: accentColor, borderColor: accentColor }
-                        : undefined
-                    }
-                    className={`p-3.5 rounded-xl border text-left transition flex items-center gap-3 active:scale-[0.99] ${
-                      isSelected
-                        ? "text-white shadow-sm"
-                        : "bg-slate-50 border-slate-200 text-slate-800"
-                    }`}
-                  >
-                    <span
-                      className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0 ${
-                        isSelected
-                          ? "bg-white/20 text-white"
-                          : isCompleted
-                            ? "bg-emerald-100 text-emerald-700"
-                            : "bg-white border border-slate-300 text-slate-600"
-                      }`}
-                    >
-                      {isCompleted && !isSelected ? "✓" : stepNum}
-                    </span>
-                    <div className="min-w-0">
-                      <span className="text-[11px] opacity-80 block">
-                        Etapa {stepNum}
-                      </span>
-                      <span className="font-bold text-sm block truncate">
-                        {label}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Plantillas rápidas de 1 toque según etapa */}
-            {templatesForSelectedStage.length > 0 && (
-              <div className="space-y-1.5">
-                <span className="text-xs font-bold text-slate-600 block">
-                  Notas rápidas (1 toque):
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {templatesForSelectedStage.map((tpl, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => setNote(tpl)}
-                      className="text-left text-xs bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 px-3 py-1.5 rounded-lg font-medium active:scale-[0.99]"
-                    >
-                      + {tpl}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Nota de avance para el cliente
-              </label>
-              <textarea
-                rows={2}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder={`Ej. ${workshop.stages[selectedStage - 1]} en proceso...`}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white"
-              />
-            </div>
-
-            {/* Subida de fotos con compresión automática WebP */}
-            <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2.5">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="text-xs font-bold text-slate-700">
-                  Fotos de evidencia (WebP &lt;150 KB)
-                </span>
-                <div className="flex items-center gap-1">
-                  {(["ANTES", "AVANCE", "LISTO"] as PhotoTag[]).map((tag) => (
-                    <button
-                      key={tag}
-                      type="button"
-                      onClick={() => setPhotoTag(tag)}
-                      className={`px-2 py-0.5 rounded text-[11px] font-bold ${
-                        photoTag === tag
-                          ? "bg-slate-900 text-white"
-                          : "bg-white border border-slate-200 text-slate-600"
-                      }`}
-                    >
-                      {tag === "ANTES" ? "ANTES / Recepción" : tag}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <input
-                ref={cameraRef}
-                type="file"
-                accept="image/*"
-                capture="environment"
-                onChange={(e) => handlePhotosSelected(e.target.files)}
-                className="hidden"
-              />
-              <input
-                ref={galleryRef}
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={(e) => handlePhotosSelected(e.target.files)}
-                className="hidden"
-              />
-
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  disabled={compressing}
-                  onClick={() => cameraRef.current?.click()}
-                  className="py-2.5 px-3 rounded-xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center gap-1.5"
-                >
-                  <Camera className="w-4 h-4" />
-                  Tomar foto ahora
-                </button>
-                <button
-                  type="button"
-                  disabled={compressing}
-                  onClick={() => galleryRef.current?.click()}
-                  className="py-2.5 px-3 rounded-xl bg-white border border-slate-300 text-slate-800 font-bold text-xs flex items-center justify-center gap-1.5"
-                >
-                  <ImagePlus className="w-4 h-4" />
-                  Elegir de galería
-                </button>
-              </div>
-
-              {compressing && (
-                <p className="text-xs font-semibold text-blue-700">
-                  Comprimiendo fotos automáticamente...
-                </p>
-              )}
-
-              {stagedPhotos.length > 0 && (
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-1">
-                  {stagedPhotos.map((p, idx) => (
-                    <div key={idx} className="relative">
-                      <img
-                        src={p.previewUrl}
-                        alt={`Foto ${idx + 1}`}
-                        className="w-full h-16 object-cover rounded-lg border border-slate-300"
-                      />
-                      <span className="absolute bottom-1 left-1 bg-slate-950/80 text-white text-[9px] font-mono px-1 rounded">
-                        {p.sizeKB}KB
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setStagedPhotos((prev) => prev.filter((_, i) => i !== idx))
-                        }
-                        className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-600 text-white flex items-center justify-center"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <button
-              type="submit"
-              disabled={savingUpdate || compressing}
-              style={{ backgroundColor: accentColor }}
-              className="w-full text-white font-extrabold text-base py-3.5 rounded-xl shadow-sm disabled:opacity-60 active:scale-[0.99] transition"
-            >
-              {savingUpdate
-                ? "Guardando en bitácora..."
-                : `Guardar avance (Etapa ${selectedStage})`}
-            </button>
-          </form>
-        </section>
-
-        {/* BITÁCORA CRONOLÓGICA COMPLETA */}
-        <section className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
-          <h2 className="font-extrabold text-base text-slate-900">
-            Bitácora cronológica ({vehicle.updates.length})
-          </h2>
-
-          <div className="space-y-3">
-            {vehicle.updates.map((upd) => (
-              <div
-                key={upd.id}
-                className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2"
+              <Link
+                href={`/auto/${vehicle.public_token}`}
+                target="_blank"
+                title="Ver vista cliente"
+                aria-label="Ver vista cliente"
+                className="h-12 px-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-[#0F172A] font-bold text-xs inline-flex items-center justify-center gap-1.5 shrink-0 active:scale-[0.98] transition"
               >
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-900 text-white">
-                      {upd.photo_tag === "ANTES" ? "ANTES / Recepción" : upd.photo_tag}
-                    </span>
-                    <span className="text-xs font-bold text-slate-800">
-                      {upd.stage_label}
-                    </span>
-                  </div>
-                  <span className="text-xs text-slate-500 tabular-nums">
-                    {formatDateTimeMX(upd.created_at)}
+                <ExternalLink className="w-4 h-4" />
+                <span className="hidden sm:inline">Vista cliente</span>
+              </Link>
+            </section>
+          </div>
+
+          {/* COLUMNA DERECHA (5 cols): Ficha financiera + entrega + bitácora cronológica */}
+          <aside className="lg:col-span-5 space-y-3.5">
+            {/* Ficha financiera y entrega */}
+            <section className="card-elevated rounded-2xl p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#0F172A] inline-flex items-center gap-1.5">
+                  <Receipt className="w-4 h-4 text-slate-400" />
+                  Resumen de orden
+                </span>
+                <button
+                  type="button"
+                  onClick={openEditOrderModal}
+                  className="text-xs font-semibold text-[#2563EB] hover:underline"
+                >
+                  Editar montos
+                </button>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 rounded-xl bg-[#F4F5F7] border border-slate-200/80 p-3 text-xs tabular-nums">
+                <div>
+                  <span className="text-slate-500 block">Presupuesto</span>
+                  <span className="font-bold text-sm text-[#0F172A]">
+                    {formatMXN(vehicle.total_amount)}
                   </span>
                 </div>
-
-                {upd.note && (
-                  <p className="text-sm text-slate-700 leading-relaxed">{upd.note}</p>
-                )}
-
-                {upd.photos && upd.photos.length > 0 && (
-                  <div className="grid grid-cols-3 gap-2 pt-1">
-                    {upd.photos.map((url, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        onClick={() => setLightboxUrl(url)}
-                        className="block overflow-hidden rounded-lg border border-slate-200"
-                      >
-                        <img
-                          src={url}
-                          alt={`${upd.stage_label} ${i + 1}`}
-                          className="w-full h-24 object-cover"
-                        />
-                      </button>
-                    ))}
-                  </div>
-                )}
+                <div>
+                  <span className="text-slate-500 block">Anticipo</span>
+                  <span className="font-bold text-sm text-[#16A34A]">
+                    {formatMXN(vehicle.deposit_amount)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500 block">Por cobrar</span>
+                  <span className="font-extrabold text-sm text-[#0F172A]">
+                    {formatMXN(balance)}
+                  </span>
+                </div>
               </div>
-            ))}
-          </div>
-        </section>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-0.5">
+                <span className="inline-flex items-center gap-1.5 tabular-nums">
+                  <CalendarClock className="w-3.5 h-3.5 text-slate-400" />
+                  Entrega: <strong className="text-slate-700">{formatDateTimeMX(vehicle.estimated_delivery)}</strong>
+                </span>
+                <span>
+                  {vehicle.show_balance ? "Saldo visible al cliente" : "Saldo oculto al cliente"}
+                </span>
+              </div>
+            </section>
+
+            {/* Bitácora cronológica */}
+            <section className="card-elevated rounded-2xl p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="font-extrabold text-sm text-[#0F172A]">
+                  Bitácora de avances
+                </h2>
+                <span className="text-xs text-slate-500 font-semibold tabular-nums">
+                  {vehicle.updates.length}{" "}
+                  {vehicle.updates.length === 1 ? "registro" : "registros"}
+                </span>
+              </div>
+
+              <div className="space-y-2.5">
+                {vehicle.updates.map((upd) => (
+                  <div
+                    key={upd.id}
+                    className="rounded-xl border border-slate-200/90 bg-[#F8FAFC] p-3 space-y-2"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#0F172A] text-white">
+                          {upd.photo_tag === "ANTES" ? "ANTES / Recepción" : upd.photo_tag}
+                        </span>
+                        <span className="text-xs font-bold text-[#0F172A]">
+                          {upd.stage_label}
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-slate-400 tabular-nums">
+                        {formatDateTimeMX(upd.created_at)}
+                      </span>
+                    </div>
+
+                    {upd.note && (
+                      <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                        {upd.note}
+                      </p>
+                    )}
+
+                    {upd.photos && upd.photos.length > 0 && (
+                      <div className="grid grid-cols-3 gap-2 pt-0.5">
+                        {upd.photos.map((url, i) => (
+                          <button
+                            key={i}
+                            type="button"
+                            onClick={() => setLightboxUrl(url)}
+                            className="block overflow-hidden rounded-lg border border-slate-200"
+                          >
+                            <img
+                              src={url}
+                              alt={`${upd.stage_label} ${i + 1}`}
+                              className="w-full h-20 object-cover"
+                            />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          </aside>
+        </div>
       </main>
 
       {/* MODAL EDITAR DATOS Y SALDO DE LA ORDEN */}
       {showEditModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/75 flex items-end sm:items-center justify-center sm:p-4">
-          <div className="bg-white w-full sm:max-w-md sm:rounded-2xl rounded-t-2xl p-5 space-y-4 max-h-[92dvh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-[#090D16]/75 flex items-end sm:items-center justify-center sm:p-4">
+          <div className="bg-white w-full sm:max-w-md sm:rounded-2xl rounded-t-2xl p-5 space-y-4 max-h-[92dvh] overflow-y-auto border border-slate-200">
             <div className="flex items-center justify-between">
-              <h3 className="font-extrabold text-base text-slate-900">
+              <h3 className="font-extrabold text-base text-[#0F172A]">
                 Editar datos de la orden
               </h3>
               <button
                 type="button"
                 onClick={() => setShowEditModal(false)}
-                className="p-1.5 rounded-lg bg-slate-100 text-slate-600"
+                className="p-1.5 rounded-lg bg-[#F4F5F7] text-slate-600"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -729,7 +763,7 @@ export default function TallerVehicleDetailPage() {
                   required
                   value={editVehicleName}
                   onChange={(e) => setEditVehicleName(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-medium"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2.5">
@@ -742,7 +776,7 @@ export default function TallerVehicleDetailPage() {
                     required
                     value={editPlate}
                     onChange={(e) => setEditPlate(e.target.value.toUpperCase())}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono uppercase"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono font-bold uppercase"
                   />
                 </div>
                 <div>
@@ -756,9 +790,11 @@ export default function TallerVehicleDetailPage() {
                     required
                     value={editClientPhone}
                     onChange={(e) =>
-                      setEditClientPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
+                      setEditClientPhone(
+                        e.target.value.replace(/\D/g, "").slice(0, 10)
+                      )
                     }
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-semibold tabular-nums"
                   />
                 </div>
               </div>
@@ -771,7 +807,7 @@ export default function TallerVehicleDetailPage() {
                   required
                   value={editClientName}
                   onChange={(e) => setEditClientName(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-medium"
                 />
               </div>
               <div>
@@ -782,7 +818,7 @@ export default function TallerVehicleDetailPage() {
                   type="datetime-local"
                   value={editDelivery}
                   onChange={(e) => setEditDelivery(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 tabular-nums"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2.5">
@@ -795,7 +831,7 @@ export default function TallerVehicleDetailPage() {
                     min="0"
                     value={editTotal}
                     onChange={(e) => setEditTotal(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-semibold tabular-nums"
                   />
                 </div>
                 <div>
@@ -807,7 +843,7 @@ export default function TallerVehicleDetailPage() {
                     min="0"
                     value={editDeposit}
                     onChange={(e) => setEditDeposit(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-semibold tabular-nums"
                   />
                 </div>
               </div>
@@ -816,7 +852,7 @@ export default function TallerVehicleDetailPage() {
                   type="checkbox"
                   checked={editShowBalance}
                   onChange={(e) => setEditShowBalance(e.target.checked)}
-                  className="w-4 h-4 accent-blue-600"
+                  className="w-4 h-4 accent-[#2563EB]"
                 />
                 <span className="text-xs font-bold text-slate-700">
                   Mostrar saldo pendiente en el link público del cliente
@@ -825,8 +861,7 @@ export default function TallerVehicleDetailPage() {
 
               <button
                 type="submit"
-                style={{ backgroundColor: accentColor }}
-                className="w-full text-white font-bold py-3.5 rounded-xl"
+                className="w-full bg-[#0F172A] hover:bg-slate-800 text-white font-bold py-3.5 rounded-xl transition"
               >
                 Guardar cambios
               </button>
@@ -839,7 +874,7 @@ export default function TallerVehicleDetailPage() {
       {lightboxUrl && (
         <div
           onClick={() => setLightboxUrl(null)}
-          className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/92 flex items-center justify-center p-4"
         >
           <button
             type="button"

@@ -184,6 +184,22 @@ export function formatDateTimeMX(isoOrLocal: string | null | undefined): string 
   }).format(d);
 }
 
+export function formatRelativeTimeMX(iso: string | null | undefined): string {
+  if (!iso) return "Reciente";
+  const ts = new Date(iso).getTime();
+  if (Number.isNaN(ts)) return "Reciente";
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 60) return "Hace instantes";
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `Hace ${diffMin} min`;
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) return `Hace ${diffHours} h`;
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays === 1) return "Ayer";
+  if (diffDays < 30) return `Hace ${diffDays} días`;
+  return formatDateTimeMX(iso);
+}
+
 export function buildClientWhatsAppUrl(params: {
   clientPhone: string;
   clientName: string;

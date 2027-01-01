@@ -31,13 +31,14 @@ import {
 } from "@/lib/data-service";
 import {
   buildKualliUpgradeWhatsAppUrl,
-  formatDateTimeMX,
   formatMXN,
+  formatRelativeTimeMX,
   getTrialStatus,
   GIRO_LABELS,
 } from "@/lib/constants";
 import { compressImageToWebP } from "@/lib/image-compressor";
 import { isSupabaseConfigured, SUPABASE_CONFIG_ERROR } from "@/lib/supabase";
+import { LicensePlateBadge } from "@/components/LicensePlateBadge";
 import { VehicleWithUpdates, Workshop } from "@/lib/types";
 
 type FilterTab = "in_shop" | "ready" | "delivered";
@@ -58,12 +59,10 @@ export default function TallerDashboardPage() {
   const [activeTab, setActiveTab] = useState<FilterTab>("in_shop");
   const [search, setSearch] = useState("");
 
-  // Estado para creación opcional de 1 vehículo de prueba borrable en 1 toque
   const [creatingDemo, setCreatingDemo] = useState(false);
   const [deletingDemoId, setDeletingDemoId] = useState<string | null>(null);
   const [dashError, setDashError] = useState<string | null>(null);
 
-  // Modal de Alta Rápida (15 seg) o Pantalla de Plan Vencido
   const [showNewModal, setShowNewModal] = useState(false);
   const [showExpiredModal, setShowExpiredModal] = useState(false);
 
@@ -130,12 +129,18 @@ export default function TallerDashboardPage() {
     [workshop]
   );
 
-  const counts = useMemo(() => {
-    return {
-      in_shop: vehicles.filter((v) => v.order_status === "in_shop").length,
-      ready: vehicles.filter((v) => v.order_status === "ready").length,
-      delivered: vehicles.filter((v) => v.order_status === "delivered").length,
-    };
+  const metrics = useMemo(() => {
+    const in_shop = vehicles.filter((v) => v.order_status === "in_shop").length;
+    const ready = vehicles.filter((v) => v.order_status === "ready").length;
+    const delivered = vehicles.filter((v) => v.order_status === "delivered").length;
+    const receivableOnFloor = vehicles
+      .filter((v) => v.order_status !== "delivered")
+      .reduce(
+        (sum, v) =>
+          sum + Math.max(0, Number(v.total_amount || 0) - Number(v.deposit_amount || 0)),
+        0
+      );
+    return { in_shop, ready, delivered, receivableOnFloor };
   }, [vehicles]);
 
   const filteredVehicles = useMemo(() => {
@@ -180,7 +185,9 @@ export default function TallerDashboardPage() {
       setVehicles((prev) => [demo, ...prev]);
       setActiveTab("in_shop");
     } catch (err) {
-      setDashError(err instanceof Error ? err.message : "No se pudo cargar el vehículo de prueba.");
+      setDashError(
+        err instanceof Error ? err.message : "No se pudo cargar el vehículo de prueba."
+      );
     } finally {
       setCreatingDemo(false);
     }
@@ -195,7 +202,9 @@ export default function TallerDashboardPage() {
       await deleteWorkshopVehicle(vehicleId);
       setVehicles((prev) => prev.filter((v) => v.id !== vehicleId));
     } catch (err) {
-      setDashError(err instanceof Error ? err.message : "Error al borrar vehículo de prueba.");
+      setDashError(
+        err instanceof Error ? err.message : "Error al borrar vehículo de prueba."
+      );
     } finally {
       setDeletingDemoId(null);
     }
@@ -276,18 +285,18 @@ export default function TallerDashboardPage() {
 
   if (configError) {
     return (
-      <main className="min-h-svh bg-[#0F172A] text-white flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-white text-[#0F172A] rounded-2xl p-6 space-y-3 shadow-2xl">
+      <main className="min-h-svh bg-[#090D16] text-white flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-white text-[#0F172A] rounded-2xl p-6 space-y-3 border border-slate-200">
           <div className="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
             <AlertTriangle className="w-6 h-6" />
           </div>
-          <h1 className="text-lg font-extrabold text-slate-900">
+          <h1 className="text-lg font-extrabold text-[#0F172A]">
             Falta conectar Supabase en variables de entorno
           </h1>
           <p className="text-sm text-slate-600 leading-relaxed">{configError}</p>
           <Link
             href="/"
-            className="inline-block text-xs font-bold text-blue-700 hover:underline pt-1"
+            className="inline-block text-xs font-bold text-[#0F172A] underline underline-offset-4 pt-1"
           >
             Volver al inicio
           </Link>
@@ -298,40 +307,49 @@ export default function TallerDashboardPage() {
 
   if (loading || !workshop) {
     return (
-      <main className="min-h-svh bg-[#F1F5F9] flex items-center justify-center">
-        <div className="text-sm font-semibold text-slate-600">
-          Cargando panel de tu taller...
+      <div className="min-h-svh bg-[#F4F5F7]">
+        <div className="h-16 bg-[#090D16]" />
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-4">
+          <div className="grid grid-cols-3 gap-3">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="h-20 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+            ))}
+          </div>
+          <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="h-36 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+            ))}
+          </div>
         </div>
-      </main>
+      </div>
     );
   }
 
-  const accentColor = workshop.accent_color || "#1D4ED8";
   const upgradeWaUrl = buildKualliUpgradeWhatsAppUrl(workshop.name, workshop.phone);
   const workshopHasZeroVehicles = vehicles.length === 0;
 
   return (
-    <div className="min-h-svh bg-[#F1F5F9] flex flex-col pb-24">
-      {/* BARRA SUPERIOR DEL TALLER */}
-      <header className="bg-[#0F172A] text-white sticky top-0 z-30 shadow-md">
-        <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+    <div className="min-h-svh bg-[#F4F5F7] flex flex-col pb-24 sm:pb-12">
+      {/* BARRA SUPERIOR DEL TALLER (#090D16) */}
+      <header className="bg-[#090D16] text-white sticky top-0 z-30 border-b border-white/10">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             {workshop.logo_url ? (
               <img
                 src={workshop.logo_url}
                 alt={workshop.name}
-                className="w-10 h-10 rounded-xl object-cover bg-white border border-slate-700 shrink-0"
+                className="w-9 h-9 rounded-xl object-cover bg-white border border-white/15 shrink-0"
               />
             ) : (
               <div
-                style={{ backgroundColor: accentColor }}
-                className="w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-white text-base shrink-0"
+                style={{ backgroundColor: workshop.accent_color || "#2563EB" }}
+                className="w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-white text-sm shrink-0"
               >
                 {workshop.name.slice(0, 1).toUpperCase()}
               </div>
             )}
             <div className="min-w-0">
-              <h1 className="font-extrabold text-base leading-tight truncate">
+              <h1 className="font-extrabold text-sm sm:text-base leading-tight truncate">
                 {workshop.name}
               </h1>
               <p className="text-xs text-slate-400 truncate">
@@ -340,11 +358,21 @@ export default function TallerDashboardPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            {/* CTA primario único en Desktop (cero duplicación en móvil) */}
+            <button
+              type="button"
+              onClick={handleOpenNewVehicle}
+              className="hidden sm:inline-flex items-center gap-1.5 bg-white hover:bg-slate-100 text-[#090D16] font-bold text-xs sm:text-sm px-4 py-2 rounded-xl active:scale-[0.98] transition"
+            >
+              <Plus className="w-4 h-4 stroke-[2.5]" />
+              <span>Nuevo auto</span>
+            </button>
+
             <Link
               href="/taller/ajustes"
               aria-label="Ajustes del taller"
-              className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 active:scale-95 transition"
+              className="p-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 border border-white/10 active:scale-95 transition"
             >
               <Settings className="w-4 h-4" />
             </Link>
@@ -352,27 +380,27 @@ export default function TallerDashboardPage() {
               type="button"
               onClick={handleLogout}
               aria-label="Cerrar sesión"
-              className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 active:scale-95 transition"
+              className="p-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 border border-white/10 active:scale-95 transition"
             >
               <LogOut className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* Cinta de estado de Prueba 7 Días / Plan Activo */}
+        {/* Cinta de estado de Prueba 7 Días / Licencia Activa */}
         {trial.isPaidActive ? (
-          <div className="bg-emerald-950/90 border-t border-emerald-800/60 px-4 py-1.5">
-            <div className="max-w-3xl mx-auto flex items-center justify-between text-xs text-emerald-300">
+          <div className="bg-white/[0.03] border-t border-white/10 px-4 sm:px-6 py-1.5">
+            <div className="max-w-6xl mx-auto flex items-center justify-between text-xs text-emerald-300">
               <span className="font-semibold flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 Licencia Activa · Kualli AutoTrack
               </span>
-              <span className="text-emerald-400/80">Espacio aislado</span>
+              <span className="text-slate-400">Espacio aislado</span>
             </div>
           </div>
         ) : trial.isTrialExpired ? (
-          <div className="bg-amber-600 text-white px-4 py-2">
-            <div className="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="bg-amber-600 text-white px-4 sm:px-6 py-2">
+            <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-bold flex items-center gap-1.5">
                 <Lock className="w-3.5 h-3.5 shrink-0" />
                 Prueba finalizada · Tus órdenes siguen intactas
@@ -381,16 +409,16 @@ export default function TallerDashboardPage() {
                 href={upgradeWaUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bg-slate-950 text-white font-bold px-3 py-1 rounded-lg"
+                className="bg-[#090D16] text-white font-bold px-3 py-1 rounded-lg"
               >
                 Activar versión definitiva por WhatsApp
               </a>
             </div>
           </div>
         ) : (
-          <div className="bg-slate-900 border-t border-slate-800 px-4 py-2">
-            <div className="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="text-amber-300 font-semibold">
+          <div className="bg-white/[0.03] border-t border-white/10 px-4 sm:px-6 py-1.5">
+            <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="text-amber-300 font-semibold tabular-nums">
                 Prueba gratis: quedan {trial.daysLeft}{" "}
                 {trial.daysLeft === 1 ? "día" : "días"}
               </span>
@@ -408,115 +436,133 @@ export default function TallerDashboardPage() {
         )}
       </header>
 
-      {/* CONTENIDO PRINCIPAL */}
-      <main className="max-w-3xl w-full mx-auto px-4 pt-4 space-y-4 flex-1">
+      {/* CONTENIDO OPERATIVO (max-w-6xl en desktop) */}
+      <main className="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5 space-y-5 flex-1">
         {dashError && (
           <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm font-semibold text-red-700">
             {dashError}
           </div>
         )}
 
-        {/* Pantalla limpia de activación cuando la prueba venció (sin borrar datos) */}
+        {/* Aviso limpio cuando la prueba venció (sin borrar datos) */}
         {trial.isTrialExpired && (
-          <div className="bg-white rounded-2xl border-2 border-amber-400 p-4 sm:p-5 shadow-sm">
+          <div className="card-elevated rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
                 <Lock className="w-5 h-5" />
               </div>
-              <div className="space-y-2 flex-1">
-                <h2 className="font-extrabold text-base text-slate-900">
-                  Activa tu plan definitivo para seguir recibiendo autos nuevos
+              <div>
+                <h2 className="font-extrabold text-base text-[#0F172A]">
+                  Activa tu plan definitivo para recibir autos nuevos
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-600">
-                  Ninguno de tus autos ni fotos se ha borrado. Activa tu cuenta con Kualli Web para desbloquear órdenes ilimitadas en {workshop.name}.
+                <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+                  Todas tus órdenes y fotografías están resguardadas en {workshop.name}.
                 </p>
-                <div className="pt-1 flex flex-wrap gap-2">
-                  <a
-                    href={upgradeWaUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 bg-[#16A34A] text-white font-bold text-sm px-4 py-2.5 rounded-xl shadow-sm active:scale-[0.98]"
-                  >
-                    <MessageCircle className="w-4 h-4" />
-                    Activar por WhatsApp con Kualli Web
-                  </a>
-                </div>
               </div>
             </div>
+            <a
+              href={upgradeWaUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 bg-[#16A34A] hover:bg-emerald-700 text-white font-bold text-sm px-4 py-2.5 rounded-xl shrink-0 active:scale-[0.98] transition"
+            >
+              <MessageCircle className="w-4 h-4" />
+              Activar por WhatsApp
+            </a>
           </div>
         )}
 
-        {/* Buscador y Botón + Nuevo Auto */}
-        <div className="flex gap-2.5">
-          <div className="relative flex-1">
+        {/* FILA DE 3 TARJETAS KPI */}
+        <section className="grid grid-cols-3 gap-2.5 sm:gap-4">
+          <div className="card-elevated rounded-2xl px-3.5 py-3 sm:p-4">
+            <span className="text-[11px] sm:text-xs font-semibold text-slate-500 block">
+              En taller
+            </span>
+            <span className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tabular-nums mt-0.5 block">
+              {metrics.in_shop}
+            </span>
+          </div>
+
+          <div className="card-elevated rounded-2xl px-3.5 py-3 sm:p-4">
+            <span className="text-[11px] sm:text-xs font-semibold text-slate-500 block truncate">
+              Listos entrega
+            </span>
+            <span className="text-xl sm:text-2xl font-extrabold text-[#16A34A] tabular-nums mt-0.5 block">
+              {metrics.ready}
+            </span>
+          </div>
+
+          <div className="card-elevated rounded-2xl px-3.5 py-3 sm:p-4">
+            <span className="text-[11px] sm:text-xs font-semibold text-slate-500 block truncate">
+              Por cobrar
+            </span>
+            <span className="text-base sm:text-2xl font-extrabold text-[#0F172A] tabular-nums mt-1 sm:mt-0.5 block truncate">
+              {formatMXN(metrics.receivableOnFloor)}
+            </span>
+          </div>
+        </section>
+
+        {/* BARRA DE BÚSQUEDA Y FILTROS RÁPIDOS */}
+        <section className="flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
+          <div className="relative flex-1 sm:max-w-sm">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar placa, auto o cliente..."
-              className="w-full pl-10 pr-3 py-3 rounded-xl bg-white border border-slate-200 text-slate-900 text-sm font-medium shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-600"
+              placeholder="Buscar placa o cliente..."
+              className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-[#0F172A] text-sm font-medium focus:bg-white transition"
             />
           </div>
-          <button
-            type="button"
-            onClick={handleOpenNewVehicle}
-            style={{ backgroundColor: trial.isTrialExpired ? "#64748B" : accentColor }}
-            className="inline-flex items-center gap-1.5 text-white font-bold text-xs sm:text-sm px-3.5 sm:px-4 py-3 rounded-xl shadow-sm active:scale-[0.98] transition shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Nuevo Auto</span>
-          </button>
-        </div>
 
-        {/* Filtros rápidos (Tabs) */}
-        <div className="grid grid-cols-3 gap-1.5 bg-slate-200/80 p-1 rounded-xl">
-          {(
-            [
-              { id: "in_shop", label: "En taller", count: counts.in_shop },
-              { id: "ready", label: "Listos", count: counts.ready },
-              { id: "delivered", label: "Entregados", count: counts.delivered },
-            ] as { id: FilterTab; label: string; count: number }[]
-          ).map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 ${
-                  active
-                    ? "bg-white text-slate-900 shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                <span>{tab.label}</span>
-                <span
-                  className={`px-1.5 py-0.5 rounded-full text-[11px] tabular-nums ${
+          <div className="grid grid-cols-3 gap-1 bg-slate-200/75 p-1 rounded-xl sm:w-auto sm:min-w-[340px]">
+            {(
+              [
+                { id: "in_shop", label: "En taller", count: metrics.in_shop },
+                { id: "ready", label: "Listos", count: metrics.ready },
+                { id: "delivered", label: "Entregados", count: metrics.delivered },
+              ] as { id: FilterTab; label: string; count: number }[]
+            ).map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`py-2 px-2.5 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 ${
                     active
-                      ? "bg-slate-900 text-white"
-                      : "bg-slate-300/80 text-slate-700"
+                      ? "bg-white text-[#0F172A] shadow-2xs"
+                      : "text-slate-600 hover:text-[#0F172A]"
                   }`}
                 >
-                  {tab.count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+                  <span>{tab.label}</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[11px] tabular-nums ${
+                      active
+                        ? "bg-[#0F172A] text-white"
+                        : "bg-slate-300/80 text-slate-700"
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
-        {/* Estado vacío limpio cuando el taller tiene 0 vehículos */}
+        {/* ESTADO VACÍO LIMPIO (0 VEHÍCULOS) O GRID MULTI-COLUMNA DE TARJETAS PRO */}
         {workshopHasZeroVehicles && !search ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-7 sm:p-9 text-center space-y-4 shadow-xs">
-            <div className="w-13 h-13 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center mx-auto">
+          <div className="card-elevated rounded-2xl p-7 sm:p-10 text-center max-w-xl mx-auto space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-[#F4F5F7] border border-slate-200 text-[#0F172A] flex items-center justify-center mx-auto">
               <Car className="w-6 h-6" />
             </div>
-            <div className="max-w-md mx-auto space-y-1.5">
-              <h2 className="font-extrabold text-slate-900 text-lg">
-                Tu panel de {workshop.name} está listo y limpio
+            <div className="space-y-1.5">
+              <h2 className="font-extrabold text-[#0F172A] text-lg">
+                Tu piso en {workshop.name} está listo
               </h2>
-              <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-                Registra tu primer vehículo real en 15 segundos para generar su enlace de seguimiento fotográfico por WhatsApp.
+              <p className="text-xs sm:text-sm text-slate-500 leading-relaxed max-w-md mx-auto">
+                Registra tu primer vehículo real en 15 segundos para activar su seguimiento fotográfico por WhatsApp.
               </p>
             </div>
 
@@ -524,18 +570,17 @@ export default function TallerDashboardPage() {
               <button
                 type="button"
                 onClick={handleOpenNewVehicle}
-                style={{ backgroundColor: accentColor }}
-                className="w-full inline-flex items-center justify-center gap-2 text-white font-extrabold text-sm sm:text-base px-5 py-3.5 rounded-xl shadow-sm active:scale-[0.98] transition"
+                className="w-full inline-flex items-center justify-center gap-2 bg-[#0F172A] hover:bg-slate-800 text-white font-bold text-sm sm:text-base px-5 py-3.5 rounded-xl active:scale-[0.99] transition"
               >
-                <Plus className="w-5 h-5" />
-                + Registrar mi primer vehículo real
+                <Plus className="w-4 h-4 stroke-[2.5]" />
+                <span>Registrar mi primer vehículo real</span>
               </button>
 
               <button
                 type="button"
                 disabled={creatingDemo}
                 onClick={handleLoadOneDemoVehicle}
-                className="w-full inline-flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/80 border border-slate-200 font-semibold text-xs px-4 py-2.5 rounded-xl active:scale-[0.99] transition disabled:opacity-60"
+                className="w-full inline-flex items-center justify-center gap-1.5 text-slate-600 hover:text-[#0F172A] bg-[#F4F5F7] hover:bg-slate-200/70 border border-slate-200 font-semibold text-xs px-4 py-2.5 rounded-xl active:scale-[0.99] transition disabled:opacity-60"
               >
                 <FlaskConical className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                 <span>
@@ -547,32 +592,34 @@ export default function TallerDashboardPage() {
             </div>
           </div>
         ) : filteredVehicles.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto">
-              <Car className="w-6 h-6" />
+          <div className="card-elevated rounded-2xl p-8 text-center max-w-lg mx-auto space-y-2">
+            <div className="w-11 h-11 rounded-2xl bg-[#F4F5F7] text-slate-500 flex items-center justify-center mx-auto">
+              <Car className="w-5 h-5" />
             </div>
-            <div>
-              <p className="font-bold text-slate-800 text-base">
-                {search
-                  ? "No encontramos vehículos con esa búsqueda"
-                  : activeTab === "in_shop"
-                    ? "No tienes autos activos en bahía"
-                    : activeTab === "ready"
-                      ? "Aún no hay autos marcados como listos"
-                      : "Aún no hay autos en el historial de entregados"}
-              </p>
-              <p className="text-xs text-slate-500 mt-1">
-                Cambia de pestaña o registra una nueva recepción con &ldquo;+ Nuevo Auto&rdquo;.
-              </p>
-            </div>
+            <p className="font-bold text-[#0F172A] text-base pt-1">
+              {search
+                ? "Sin coincidencias para tu búsqueda"
+                : activeTab === "in_shop"
+                  ? "No hay vehículos activos en taller"
+                  : activeTab === "ready"
+                    ? "No hay vehículos listos para entrega"
+                    : "Aún no hay vehículos entregados"}
+            </p>
+            <p className="text-xs text-slate-500">
+              Cambia de filtro o registra una nueva recepción.
+            </p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-4">
             {filteredVehicles.map((vehicle) => {
               const stageLabel =
                 workshop.stages[vehicle.current_stage - 1] ||
                 `Etapa ${vehicle.current_stage}`;
-              const latestPhoto = vehicle.updates.find((u) => u.photos.length > 0)
+              const totalPhotos = vehicle.updates.reduce(
+                (acc, u) => acc + (Array.isArray(u.photos) ? u.photos.length : 0),
+                0
+              );
+              const latestPhoto = vehicle.updates.find((u) => u.photos?.length > 0)
                 ?.photos[0];
               const balance = Math.max(
                 0,
@@ -583,116 +630,113 @@ export default function TallerDashboardPage() {
                 <Link
                   key={vehicle.id}
                   href={`/taller/auto/${vehicle.id}`}
-                  className="block bg-white rounded-2xl border border-slate-200 p-4 shadow-xs active:scale-[0.99] transition hover:border-slate-300"
+                  className="card-elevated rounded-2xl p-4 flex flex-col justify-between gap-3.5 hover:border-slate-300 active:scale-[0.995] transition"
                 >
                   <div className="flex items-start gap-3.5">
+                    {/* Miniatura real o placeholder limpio con contador de fotos */}
                     {latestPhoto ? (
-                      <img
-                        src={latestPhoto}
-                        alt={vehicle.vehicle_name}
-                        className="w-16 h-16 rounded-xl object-cover border border-slate-200 shrink-0"
-                      />
+                      <div className="relative w-18 h-18 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0">
+                        <img
+                          src={latestPhoto}
+                          alt={vehicle.vehicle_name}
+                          className="w-full h-full object-cover"
+                        />
+                        {totalPhotos > 1 && (
+                          <span className="absolute bottom-1 right-1 bg-[#090D16]/85 text-white text-[10px] font-bold px-1.5 py-0.5 rounded tabular-nums">
+                            {totalPhotos}
+                          </span>
+                        )}
+                      </div>
                     ) : (
-                      <div className="w-16 h-16 rounded-xl bg-slate-100 border border-slate-200 flex flex-col items-center justify-center text-slate-400 shrink-0">
-                        <Car className="w-5 h-5" />
-                        <span className="text-[10px] font-semibold mt-0.5">
-                          {vehicle.current_stage}/4
+                      <div className="w-18 h-18 rounded-xl bg-[#F4F5F7] border border-slate-200 flex flex-col items-center justify-center text-slate-400 shrink-0">
+                        <Camera className="w-4 h-4 text-slate-400" />
+                        <span className="text-[10px] font-semibold text-slate-500 mt-1 tabular-nums">
+                          {totalPhotos} fotos
                         </span>
                       </div>
                     )}
 
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-mono text-xs font-bold bg-slate-100 border border-slate-300 px-2 py-0.5 rounded text-slate-800">
-                              {vehicle.plate_or_folio}
-                            </span>
-                            {vehicle.is_demo && (
-                              <button
-                                type="button"
-                                disabled={deletingDemoId === vehicle.id}
-                                onClick={(e) => handleOneTapDeleteDemo(e, vehicle.id)}
-                                className="inline-flex items-center gap-1 text-[11px] font-bold bg-amber-50 hover:bg-red-50 text-amber-800 hover:text-red-700 border border-amber-300 hover:border-red-300 px-2 py-0.5 rounded-full transition"
-                              >
-                                <Trash2 className="w-3 h-3" />
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <LicensePlateBadge value={vehicle.plate_or_folio} />
+                          {vehicle.is_demo && (
+                            <button
+                              type="button"
+                              disabled={deletingDemoId === vehicle.id}
+                              onClick={(e) => handleOneTapDeleteDemo(e, vehicle.id)}
+                              className="inline-flex items-center gap-1 text-[11px] font-bold bg-amber-50 hover:bg-red-50 text-amber-900 hover:text-red-700 border border-amber-200 hover:border-red-300 px-2 py-0.5 rounded-md transition"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              <span>
                                 {deletingDemoId === vehicle.id
                                   ? "Borrando..."
-                                  : "Borrar prueba (1 toque)"}
-                              </button>
-                            )}
-                          </div>
-                          <h2 className="font-extrabold text-slate-900 text-base mt-1 leading-snug break-words">
-                            {vehicle.vehicle_name}
-                          </h2>
+                                  : "Demo · Borrar"}
+                              </span>
+                            </button>
+                          )}
                         </div>
-                        <ChevronRight className="w-5 h-5 text-slate-400 shrink-0 mt-1" />
+                        <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                       </div>
+
+                      <h2 className="font-extrabold text-[#0F172A] text-base mt-1.5 leading-snug break-words">
+                        {vehicle.vehicle_name}
+                      </h2>
 
                       <p className="text-xs text-slate-500 truncate mt-0.5">
-                        Cliente:{" "}
-                        <span className="font-semibold text-slate-700">
-                          {vehicle.client_name}
-                        </span>
+                        {vehicle.client_name}
                       </p>
+                    </div>
+                  </div>
 
-                      {/* Barra mini de 4 etapas */}
-                      <div className="grid grid-cols-4 gap-1.5 mt-3">
-                        {[1, 2, 3, 4].map((step) => {
-                          const completed =
-                            step < vehicle.current_stage ||
-                            vehicle.order_status === "delivered";
-                          const current =
-                            step === vehicle.current_stage &&
-                            vehicle.order_status !== "delivered";
-                          return (
-                            <div
-                              key={step}
-                              style={
-                                current ? { backgroundColor: accentColor } : undefined
-                              }
-                              className={`h-1.5 rounded-full ${
-                                completed
-                                  ? "bg-emerald-500"
-                                  : current
-                                    ? ""
-                                    : "bg-slate-200"
-                              }`}
-                            />
-                          );
-                        })}
-                      </div>
+                  {/* Barra segmentada de 4 pasos + etapa actual + tiempo relativo */}
+                  <div className="space-y-2 pt-1 border-t border-slate-100">
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {[1, 2, 3, 4].map((step) => {
+                        const completed =
+                          step < vehicle.current_stage ||
+                          vehicle.order_status === "delivered";
+                        const current =
+                          step === vehicle.current_stage &&
+                          vehicle.order_status !== "delivered";
+                        return (
+                          <div
+                            key={step}
+                            className={`h-1.5 rounded-full ${
+                              completed
+                                ? "bg-[#16A34A]"
+                                : current
+                                  ? "bg-[#2563EB]"
+                                  : "bg-slate-200"
+                            }`}
+                          />
+                        );
+                      })}
+                    </div>
 
-                      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <span
-                          style={
-                            vehicle.order_status === "in_shop"
-                              ? { color: accentColor }
-                              : undefined
-                          }
-                          className={`font-bold ${
-                            vehicle.order_status === "ready" ||
-                            vehicle.order_status === "delivered"
-                              ? "text-emerald-700"
-                              : ""
-                          }`}
-                        >
-                          {vehicle.current_stage}/4 · {stageLabel}
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span
+                        className={`font-bold truncate ${
+                          vehicle.order_status === "ready" ||
+                          vehicle.order_status === "delivered"
+                            ? "text-[#16A34A]"
+                            : "text-[#2563EB]"
+                        }`}
+                      >
+                        <span className="tabular-nums">{vehicle.current_stage}/4</span> ·{" "}
+                        {stageLabel}
+                      </span>
+
+                      <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                        {vehicle.total_amount > 0 && balance > 0 && (
+                          <span className="font-bold text-[#0F172A]">
+                            {formatMXN(balance)}
+                          </span>
+                        )}
+                        <span className="text-[11px] text-slate-400 inline-flex items-center gap-1">
+                          <Clock className="w-3 h-3" />
+                          {formatRelativeTimeMX(vehicle.updated_at)}
                         </span>
-
-                        <div className="flex items-center gap-2.5 text-slate-500">
-                          {vehicle.total_amount > 0 && (
-                            <span className="font-mono font-bold text-slate-700">
-                              Saldo: {formatMXN(balance)}
-                            </span>
-                          )}
-                          {vehicle.estimated_delivery && (
-                            <span className="inline-flex items-center gap-1">
-                              <Clock className="w-3.5 h-3.5" />
-                              {formatDateTimeMX(vehicle.estimated_delivery)}
-                            </span>
-                          )}
-                        </div>
                       </div>
                     </div>
                   </div>
@@ -703,25 +747,26 @@ export default function TallerDashboardPage() {
         )}
       </main>
 
-      {/* BOTÓN FLOTANTE MÓVIL "+ NUEVO AUTO" (USO CON UNA MANO) */}
-      <div className="fixed bottom-0 inset-x-0 z-40 sm:hidden bg-gradient-to-t from-[#F1F5F9] via-[#F1F5F9]/95 to-transparent px-4 pt-2 pb-4 safe-bottom">
-        <button
-          type="button"
-          onClick={handleOpenNewVehicle}
-          style={{ backgroundColor: trial.isTrialExpired ? "#475569" : accentColor }}
-          className="w-full py-4 rounded-2xl text-white font-extrabold text-base shadow-xl flex items-center justify-center gap-2 active:scale-[0.98] transition"
-        >
-          <Plus className="w-5 h-5" />
-          <span>+ Nuevo Auto</span>
-        </button>
-      </div>
+      {/* CTA PRIMARIO FLOTANTE MÓVIL (1 solo botón en móvil; oculto si el estado vacío ya muestra su CTA primario) */}
+      {!(workshopHasZeroVehicles && !search) && (
+        <div className="fixed bottom-0 inset-x-0 z-40 sm:hidden bg-gradient-to-t from-[#F4F5F7] via-[#F4F5F7]/95 to-transparent px-4 pt-2 pb-4 safe-bottom">
+          <button
+            type="button"
+            onClick={handleOpenNewVehicle}
+            className="w-full py-3.5 rounded-xl bg-[#0F172A] text-white font-bold text-base shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] transition"
+          >
+            <Plus className="w-5 h-5 stroke-[2.5]" />
+            <span>Nuevo auto</span>
+          </button>
+        </div>
+      )}
 
       {/* MODAL LIMPIO CUANDO LA PRUEBA VENCIÓ */}
       {showExpiredModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-[#090D16]/75 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 border border-slate-200">
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full">
                 <Lock className="w-3.5 h-3.5" />
                 Periodo de prueba concluido
               </span>
@@ -733,29 +778,33 @@ export default function TallerDashboardPage() {
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <h3 className="text-xl font-extrabold text-slate-900">
+            <h3 className="text-xl font-extrabold text-[#0F172A]">
               Activa Kualli AutoTrack en {workshop.name}
             </h3>
             <p className="text-sm text-slate-600 leading-relaxed">
               Tus órdenes registradas y fotos están resguardadas. Elige tu modalidad con Kualli Web para desbloquear recepciones ilimitadas:
             </p>
             <div className="grid grid-cols-2 gap-2.5 text-xs">
-              <div className="rounded-xl border border-slate-200 p-3 bg-slate-50">
+              <div className="rounded-xl border border-slate-200 p-3 bg-[#F8FAFC]">
                 <span className="text-slate-500 block">Plan Mensual</span>
-                <span className="font-mono font-extrabold text-lg text-slate-900">$790</span>
+                <span className="font-extrabold text-lg text-[#0F172A] tabular-nums">
+                  $790
+                </span>
                 <span className="text-slate-500 block">MXN / mes</span>
               </div>
-              <div className="rounded-xl border-2 border-emerald-500 p-3 bg-emerald-50/50">
-                <span className="text-emerald-800 font-bold block">Pago Único</span>
-                <span className="font-mono font-extrabold text-lg text-slate-900">$3,900</span>
-                <span className="text-emerald-700 block">Licencia anual/única</span>
+              <div className="rounded-xl border-2 border-[#0F172A] p-3 bg-[#F8FAFC]">
+                <span className="text-[#0F172A] font-bold block">Pago Único</span>
+                <span className="font-extrabold text-lg text-[#0F172A] tabular-nums">
+                  $3,900
+                </span>
+                <span className="text-slate-600 block">Licencia anual/única</span>
               </div>
             </div>
             <a
               href={upgradeWaUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full bg-[#16A34A] text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 shadow-md"
+              className="w-full bg-[#16A34A] hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 transition"
             >
               <MessageCircle className="w-5 h-5" />
               Activar ahora por WhatsApp
@@ -764,23 +813,23 @@ export default function TallerDashboardPage() {
         </div>
       )}
 
-      {/* MODAL / SHEET DE ALTA RÁPIDA DE AUTO ("+ NUEVO AUTO" EN 15 SEG) */}
+      {/* MODAL / SHEET DE ALTA RÁPIDA DE AUTO (15 SEG) */}
       {showNewModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-end sm:items-center justify-center sm:p-4">
-          <div className="bg-white w-full sm:max-w-lg sm:rounded-2xl rounded-t-2xl max-h-[94dvh] flex flex-col shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-[#090D16]/75 flex items-end sm:items-center justify-center sm:p-4">
+          <div className="bg-white w-full sm:max-w-lg sm:rounded-2xl rounded-t-2xl max-h-[94dvh] flex flex-col border border-slate-200">
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
               <div>
-                <h2 className="font-extrabold text-lg text-slate-900">
+                <h2 className="font-extrabold text-lg text-[#0F172A]">
                   Nueva recepción de vehículo
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Se genera link único de seguimiento al guardar
+                  Genera enlace privado de seguimiento al guardar
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowNewModal(false)}
-                className="p-2 rounded-xl bg-slate-100 text-slate-600"
+                className="p-2 rounded-xl bg-[#F4F5F7] text-slate-600"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -807,7 +856,7 @@ export default function TallerDashboardPage() {
                     value={vehicleName}
                     onChange={(e) => setVehicleName(e.target.value)}
                     placeholder="Ej. Mazda CX-30 2023 · Gris"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-[#F8FAFC] text-[#0F172A] font-medium focus:bg-white"
                   />
                 </div>
                 <div>
@@ -820,7 +869,7 @@ export default function TallerDashboardPage() {
                     value={plateOrFolio}
                     onChange={(e) => setPlateOrFolio(e.target.value.toUpperCase())}
                     placeholder="UKD-482-A"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-mono font-bold uppercase focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-[#F8FAFC] text-[#0F172A] font-mono font-bold uppercase focus:bg-white"
                   />
                 </div>
               </div>
@@ -836,7 +885,7 @@ export default function TallerDashboardPage() {
                     value={clientName}
                     onChange={(e) => setClientName(e.target.value)}
                     placeholder="Ej. Roberto Sánchez"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-[#F8FAFC] text-[#0F172A] font-medium focus:bg-white"
                   />
                 </div>
                 <div>
@@ -853,7 +902,7 @@ export default function TallerDashboardPage() {
                       setClientPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
                     }
                     placeholder="4429876543"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-[#F8FAFC] text-[#0F172A] font-semibold tabular-nums focus:bg-white"
                   />
                 </div>
               </div>
@@ -866,18 +915,18 @@ export default function TallerDashboardPage() {
                   type="datetime-local"
                   value={estimatedDelivery}
                   onChange={(e) => setEstimatedDelivery(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-[#F8FAFC] text-[#0F172A] font-medium tabular-nums focus:bg-white"
                 />
               </div>
 
-              {/* FOTO INICIAL DE RECEPCIÓN (ANTES / RECEPCIÓN) */}
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5">
+              {/* FOTO INICIAL DE RECEPCIÓN */}
+              <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-800">
-                    Foto inicial de recepción (ANTES / Recepción)
+                  <span className="text-xs font-bold text-[#0F172A]">
+                    Foto de recepción (ANTES / Recepción)
                   </span>
-                  <span className="text-[11px] text-emerald-700 font-semibold">
-                    Compresión WebP &lt;150 KB
+                  <span className="text-[11px] text-slate-500 font-semibold tabular-nums">
+                    WebP &lt;150 KB
                   </span>
                 </div>
 
@@ -903,7 +952,7 @@ export default function TallerDashboardPage() {
                     type="button"
                     disabled={compressingPhoto}
                     onClick={() => cameraInputRef.current?.click()}
-                    className="py-2.5 px-3 rounded-xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98]"
+                    className="py-2.5 px-3 rounded-xl bg-[#0F172A] text-white font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98]"
                   >
                     <Camera className="w-4 h-4" />
                     Abrir cámara
@@ -912,7 +961,7 @@ export default function TallerDashboardPage() {
                     type="button"
                     disabled={compressingPhoto}
                     onClick={() => galleryInputRef.current?.click()}
-                    className="py-2.5 px-3 rounded-xl bg-white border border-slate-300 text-slate-800 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98]"
+                    className="py-2.5 px-3 rounded-xl bg-white border border-slate-300 text-[#0F172A] font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98]"
                   >
                     <ImagePlus className="w-4 h-4" />
                     Subir de galería
@@ -920,7 +969,7 @@ export default function TallerDashboardPage() {
                 </div>
 
                 {compressingPhoto && (
-                  <p className="text-xs text-blue-700 font-semibold">
+                  <p className="text-xs text-[#2563EB] font-semibold">
                     Comprimiendo imagen a WebP ligero...
                   </p>
                 )}
@@ -928,19 +977,19 @@ export default function TallerDashboardPage() {
                 {initialPhotos.length > 0 && (
                   <div className="grid grid-cols-4 gap-2 pt-1">
                     {initialPhotos.map((p, idx) => (
-                      <div key={idx} className="relative group">
+                      <div key={idx} className="relative">
                         <img
                           src={p.previewUrl}
                           alt={`Recepción ${idx + 1}`}
                           className="w-full h-16 object-cover rounded-lg border border-slate-300"
                         />
-                        <span className="absolute bottom-1 left-1 bg-slate-950/80 text-white text-[9px] font-mono px-1 rounded">
-                          {p.sizeKB}KB
+                        <span className="absolute bottom-1 left-1 bg-[#090D16]/85 text-white text-[9px] font-semibold tabular-nums px-1 rounded">
+                          {p.sizeKB} KB
                         </span>
                         <button
                           type="button"
                           onClick={() => removePreviewPhoto(idx)}
-                          className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-600 text-white flex items-center justify-center shadow"
+                          className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-600 text-white flex items-center justify-center"
                         >
                           <Trash2 className="w-3 h-3" />
                         </button>
@@ -953,26 +1002,26 @@ export default function TallerDashboardPage() {
                   type="text"
                   value={initialNote}
                   onChange={(e) => setInitialNote(e.target.value)}
-                  placeholder="Nota opcional de ingreso (ej. golpe en fascia derecha)"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs text-slate-800"
+                  placeholder="Nota opcional de ingreso (ej. detalle en fascia derecha)"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs text-[#0F172A]"
                 />
               </div>
 
               {/* CONTROL FINANCIERO OPCIONAL */}
               <div className="rounded-xl border border-slate-200 p-3.5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-slate-800">
-                    Control de presupuesto y anticipo (opcional)
+                  <span className="text-xs font-bold text-[#0F172A]">
+                    Presupuesto y anticipo (opcional)
                   </span>
                   <label className="inline-flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={showBalance}
                       onChange={(e) => setShowBalance(e.target.checked)}
-                      className="w-4 h-4 accent-blue-600 rounded"
+                      className="w-4 h-4 accent-[#2563EB] rounded"
                     />
                     <span className="text-xs font-semibold text-slate-600">
-                      Mostrar en link cliente
+                      Mostrar al cliente
                     </span>
                   </label>
                 </div>
@@ -989,7 +1038,7 @@ export default function TallerDashboardPage() {
                       value={totalAmount}
                       onChange={(e) => setTotalAmount(e.target.value)}
                       placeholder="0"
-                      className="w-full px-2.5 py-2 rounded-lg border border-slate-300 font-mono text-sm"
+                      className="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-sm font-semibold tabular-nums"
                     />
                   </div>
                   <div>
@@ -1003,14 +1052,14 @@ export default function TallerDashboardPage() {
                       value={depositAmount}
                       onChange={(e) => setDepositAmount(e.target.value)}
                       placeholder="0"
-                      className="w-full px-2.5 py-2 rounded-lg border border-slate-300 font-mono text-sm"
+                      className="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-sm font-semibold tabular-nums"
                     />
                   </div>
                   <div>
                     <span className="block text-[11px] font-semibold text-slate-500 mb-1">
                       Saldo al entregar
                     </span>
-                    <div className="px-2.5 py-2 rounded-lg bg-slate-100 border border-slate-200 font-mono font-bold text-sm text-slate-900 truncate">
+                    <div className="px-2.5 py-2 rounded-lg bg-[#F4F5F7] border border-slate-200 font-bold text-sm text-[#0F172A] tabular-nums truncate">
                       {formatMXN(pendingBalancePreview)}
                     </div>
                   </div>
@@ -1021,8 +1070,7 @@ export default function TallerDashboardPage() {
                 <button
                   type="submit"
                   disabled={savingVehicle || compressingPhoto}
-                  style={{ backgroundColor: accentColor }}
-                  className="w-full text-white font-extrabold text-base py-4 rounded-xl shadow-md disabled:opacity-60 active:scale-[0.99] transition"
+                  className="w-full bg-[#0F172A] hover:bg-slate-800 text-white font-bold text-base py-4 rounded-xl disabled:opacity-60 active:scale-[0.99] transition"
                 >
                   {savingVehicle
                     ? "Guardando orden..."

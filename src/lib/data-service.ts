@@ -14,10 +14,8 @@ import {
   WorkshopSession,
 } from "./types";
 import {
-  DEFAULT_STAGES_BY_GIRO,
   DEMO_VEHICLE_BY_GIRO,
   generatePublicToken,
-  generateSlug,
   getTrialStatus,
   normalizePhone,
 } from "./constants";
@@ -86,7 +84,6 @@ async function processAndUploadPhotos(
   assertSupabaseReady();
   if (!files || files.length === 0) return [];
 
-  const client = getTenantSupabaseClient(sessionToken);
   const urls: string[] = [];
 
   for (const file of files) {
@@ -96,18 +93,26 @@ async function processAndUploadPhotos(
       maxSizeKB: options?.maxSizeKB ?? 148,
     });
 
-    const filePath = `${workshop.id}/${vehicleId}/${safeUUID()}.webp`;
-    const { error } = await client.storage.from("autos").upload(filePath, compressed.blob, {
-      contentType: "image/webp",
-      upsert: false,
+    const formData = new FormData();
+    formData.append("file", compressed.blob, "evidencia.webp");
+    formData.append("folder", vehicleId || workshop.id);
+
+    const res = await fetch("/api/upload", {
+      method: "POST",
+      headers: {
+        "x-workshop-token": sessionToken,
+      },
+      body: formData,
     });
 
-    if (error) {
-      throw new Error(`Error al subir foto a Supabase Storage: ${error.message}`);
+    const payload = (await res.json()) as { publicUrl?: string; error?: string };
+    if (!res.ok || !payload.publicUrl) {
+      throw new Error(
+        payload.error || "Error al subir foto comprimida a Supabase Storage."
+      );
     }
 
-    const { data } = client.storage.from("autos").getPublicUrl(filePath);
-    urls.push(data.publicUrl);
+    urls.push(payload.publicUrl);
   }
 
   return urls;
@@ -141,24 +146,26 @@ export async function registerWorkshopTrial(params: {
     throw new Error("Elige un PIN o contraseña de al menos 4 dígitos.");
   }
 
-  const slug = generateSlug(cleanName);
-  const stages = DEFAULT_STAGES_BY_GIRO[giro];
-
-  const client = getPublicSupabaseClient();
-  const { data, error } = await client.rpc("register_workshop_trial", {
-    p_name: cleanName,
-    p_phone: cleanPhone,
-    p_pin: cleanPin,
-    p_giro: giro,
-    p_slug: slug,
-    p_stages: stages,
+  const res = await fetch("/api/workshop/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: cleanName,
+      phone: cleanPhone,
+      pin: cleanPin,
+      giro,
+    }),
   });
 
-  if (error || !data) {
-    throw new Error(error?.message || "No se pudo crear la cuenta del taller en Supabase.");
+  const payload = (await res.json()) as WorkshopSession & { error?: string };
+  if (!res.ok || !payload.session_token) {
+    throw new Error(payload.error || "No se pudo crear la cuenta del taller en Supabase.");
   }
 
-  const session = data as WorkshopSession;
+  const session: WorkshopSession = {
+    session_token: payload.session_token,
+    workshop: payload.workshop,
+  };
   saveSession(session);
   return session;
 }
@@ -179,17 +186,21 @@ export async function loginWorkshop(phone: string, pin: string): Promise<Worksho
     throw new Error("Ingresa tu PIN o contraseña.");
   }
 
-  const client = getPublicSupabaseClient();
-  const { data, error } = await client.rpc("login_workshop", {
-    p_phone: cleanPhone,
-    p_pin: cleanPin,
+  const res = await fetch("/api/workshop/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ phone: cleanPhone, pin: cleanPin }),
   });
 
-  if (error || !data) {
-    throw new Error(error?.message || "WhatsApp o PIN incorrectos.");
+  const payload = (await res.json()) as WorkshopSession & { error?: string };
+  if (!res.ok || !payload.session_token) {
+    throw new Error(payload.error || "WhatsApp o PIN incorrectos.");
   }
 
-  const session = data as WorkshopSession;
+  const session: WorkshopSession = {
+    session_token: payload.session_token,
+    workshop: payload.workshop,
+  };
   saveSession(session);
   return session;
 }
@@ -206,7 +217,9 @@ export async function refreshWorkshopSession(): Promise<WorkshopSession | null> 
   const client = getTenantSupabaseClient(current.session_token);
   const { data, error } = await client
     .from("workshops")
-    .select("*")
+    .select(
+      "id, slug, name, phone, giro, status, plan_type, trial_ends_at, logo_url, accent_color, address, maps_url, stages, created_at"
+    )
     .eq("id", current.workshop.id)
     .single();
 
@@ -436,7 +449,9 @@ export async function createOptionalDemoVehicle(): Promise<VehicleWithUpdates> {
     throw new Error(vErr?.message || "No se pudo crear el vehículo de prueba.");
   }
 
+  const nowIso = new Date().toISOString();
   const earlierIso = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+
   const { data: updates, error: uErr } = await client
     .from("vehicle_updates")
     .insert([
@@ -458,11 +473,20 @@ export async function createOptionalDemoVehicle(): Promise<VehicleWithUpdates> {
         photo_tag: "AVANCE",
         note: demoInfo.note,
         photos: [],
+        created_at: nowIso,
       },
     ])
     .select("*");
 
-  if (uErr) throw new Error(uErr.message);
+  if (uErr) {
+    // Rollback inmediato para jamás dejar un vehículo huérfano sin bitácora
+    await client
+      .from("vehicles")
+      .delete()
+      .eq("id", vehicleId)
+      .eq("workshop_id", workshop.id);
+    throw new Error(uErr.message);
+  }
 
   return {
     ...(created as Vehicle),
@@ -666,7 +690,9 @@ export async function updateWorkshopSettings(
       updated_at: new Date().toISOString(),
     })
     .eq("id", session.workshop.id)
-    .select("*")
+    .select(
+      "id, slug, name, phone, giro, status, plan_type, trial_ends_at, logo_url, accent_color, address, maps_url, stages, created_at"
+    )
     .single();
 
   if (error || !data) {

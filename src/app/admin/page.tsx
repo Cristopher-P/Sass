@@ -143,7 +143,7 @@ export default function SuperAdminPage() {
 
   if (checkingAuth) {
     return (
-      <main className="min-h-svh bg-[#0F172A] text-white flex items-center justify-center text-sm">
+      <main className="min-h-svh bg-[#090D16] text-slate-300 flex items-center justify-center text-sm">
         Verificando credenciales...
       </main>
     );
@@ -151,8 +151,8 @@ export default function SuperAdminPage() {
 
   if (!authorized) {
     return (
-      <main className="min-h-svh bg-[#0F172A] text-white flex items-center justify-center px-4">
-        <div className="w-full max-w-sm bg-white text-[#0F172A] rounded-2xl p-6 shadow-2xl space-y-4">
+      <main className="min-h-svh bg-[#090D16] text-white flex items-center justify-center px-4">
+        <div className="w-full max-w-sm bg-white text-[#0F172A] rounded-2xl p-6 border border-slate-200 space-y-4">
           <div className="flex items-center gap-2.5">
             <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center">
               <Lock className="w-5 h-5" />
@@ -191,13 +191,13 @@ export default function SuperAdminPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full px-3.5 py-3 rounded-xl border border-slate-300 bg-slate-50 font-mono"
+                className="w-full px-3.5 py-3 rounded-xl border border-slate-300 bg-[#F8FAFC] font-semibold"
               />
             </div>
             <button
               type="submit"
               disabled={!adminConfigured}
-              className="w-full bg-[#1D4ED8] disabled:opacity-50 text-white font-extrabold py-3.5 rounded-xl"
+              className="w-full bg-[#0F172A] hover:bg-slate-800 disabled:opacity-50 text-white font-bold py-3.5 rounded-xl transition"
             >
               Entrar a Super-Admin
             </button>
@@ -215,11 +215,11 @@ export default function SuperAdminPage() {
   }
 
   return (
-    <div className="min-h-svh bg-[#F1F5F9] pb-14">
-      <header className="bg-[#0F172A] text-white sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+    <div className="min-h-svh bg-[#F4F5F7] pb-14">
+      <header className="bg-[#090D16] text-white sticky top-0 z-30 border-b border-white/10">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-[#1D4ED8] flex items-center justify-center font-extrabold">
+            <div className="w-8 h-8 rounded-lg bg-white text-[#090D16] flex items-center justify-center font-extrabold text-sm">
               K
             </div>
             <div>
@@ -318,7 +318,7 @@ export default function SuperAdminPage() {
               value={leadTel}
               onChange={(e) => setLeadTel(e.target.value.replace(/\D/g, "").slice(0, 10))}
               placeholder="WhatsApp (10 dígitos)"
-              className="px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono"
+              className="px-3 py-2.5 rounded-xl border border-slate-300 bg-[#F8FAFC] text-sm font-semibold tabular-nums"
             />
             <select
               value={leadGiro}

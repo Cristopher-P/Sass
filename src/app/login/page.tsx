@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, KeyRound, LogIn, Phone } from "lucide-react";
+import { ArrowLeft, ArrowRight, KeyRound, Phone } from "lucide-react";
 import { loginWorkshop } from "@/lib/data-service";
 import { KUALLI_SALES_WHATSAPP } from "@/lib/constants";
 
@@ -28,50 +28,47 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="min-h-svh bg-[#0F172A] text-white flex flex-col justify-between px-4 py-5">
-      <div className="w-full max-w-md mx-auto">
-        <div className="flex items-center justify-between mb-6">
+    <div className="min-h-svh bg-[#090D16] text-white flex flex-col justify-between">
+      <header className="w-full border-b border-white/10">
+        <div className="max-w-md mx-auto px-4 h-15 flex items-center justify-between gap-2">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-sm text-slate-300 hover:text-white py-1"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-300 hover:text-white transition shrink-0"
           >
             <ArrowLeft className="w-4 h-4" />
-            Inicio
+            <span>Inicio</span>
           </Link>
           <Link
             href="/probar"
-            className="text-xs font-semibold text-emerald-300 bg-emerald-950/60 border border-emerald-800/60 px-3 py-1.5 rounded-lg"
+            className="text-xs font-semibold text-slate-200 bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 px-3 py-1.5 rounded-lg transition shrink-0"
           >
             Probar 7 días gratis
           </Link>
         </div>
+      </header>
 
-        <div className="bg-white text-[#0F172A] rounded-2xl p-5 sm:p-6 shadow-2xl border border-slate-200">
-          <div className="flex items-center gap-2.5 mb-3">
-            <div className="w-9 h-9 rounded-lg bg-[#1D4ED8] text-white font-bold flex items-center justify-center">
-              K
-            </div>
-            <div>
-              <h1 className="text-xl font-extrabold text-slate-900 leading-tight">
-                Entrar a mi taller
-              </h1>
-              <p className="text-xs text-slate-500">Panel privado Kualli AutoTrack</p>
-            </div>
-          </div>
+      <main className="w-full max-w-md mx-auto px-4 py-8">
+        <div className="bg-white text-[#0F172A] rounded-2xl p-6 sm:p-7 border border-slate-200">
+          <h1 className="text-2xl font-extrabold tracking-tight text-[#0F172A]">
+            Entrar a mi taller
+          </h1>
+          <p className="text-sm text-slate-500 mt-1">
+            Ingresa con el WhatsApp registrado de tu taller y tu PIN.
+          </p>
 
           {error && (
             <div
               role="alert"
-              className="mt-3 rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-sm text-red-700 font-medium"
+              className="mt-4 rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-sm text-red-700 font-medium"
             >
               {error}
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                WhatsApp registrado (10 dígitos)
+                WhatsApp del taller (10 dígitos)
               </label>
               <div className="relative">
                 <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -83,7 +80,7 @@ export default function LoginPage() {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
                   placeholder="4421234567"
-                  className="w-full pl-10 pr-3.5 py-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white"
+                  className="w-full pl-10 pr-3.5 py-3 rounded-xl border border-slate-300 bg-[#F8FAFC] text-[#0F172A] font-semibold tabular-nums focus:bg-white transition"
                 />
               </div>
             </div>
@@ -100,7 +97,7 @@ export default function LoginPage() {
                   value={pin}
                   onChange={(e) => setPin(e.target.value)}
                   placeholder="Tu PIN de acceso"
-                  className="w-full pl-10 pr-3.5 py-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white"
+                  className="w-full pl-10 pr-3.5 py-3 rounded-xl border border-slate-300 bg-[#F8FAFC] text-[#0F172A] font-semibold focus:bg-white transition"
                 />
               </div>
             </div>
@@ -108,14 +105,14 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-[#1D4ED8] disabled:opacity-60 text-white font-bold text-base py-3.5 rounded-xl shadow-md active:scale-[0.99] transition flex items-center justify-center gap-2"
+              className="w-full bg-[#0F172A] hover:bg-slate-800 disabled:opacity-60 text-white font-bold text-base py-3.5 rounded-xl active:scale-[0.99] transition flex items-center justify-center gap-2 mt-1"
             >
-              <LogIn className="w-5 h-5" />
-              {loading ? "Verificando acceso..." : "Abrir panel de mi taller"}
+              <span>{loading ? "Verificando acceso..." : "Abrir panel del taller"}</span>
+              {!loading && <ArrowRight className="w-4 h-4" />}
             </button>
           </form>
 
-          <div className="mt-5 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
+          <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-2 text-xs text-slate-500">
             <span>¿Olvidaste tu PIN?</span>
             <a
               href={`https://wa.me/52${KUALLI_SALES_WHATSAPP}?text=${encodeURIComponent(
@@ -123,17 +120,17 @@ export default function LoginPage() {
               )}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-semibold text-blue-700 hover:underline"
+              className="font-semibold text-[#0F172A] underline underline-offset-4"
             >
               Solicitar reseteo por WhatsApp
             </a>
           </div>
         </div>
-      </div>
+      </main>
 
-      <p className="text-center text-xs text-slate-500 mt-6">
+      <footer className="w-full border-t border-white/10 py-4 px-4 text-center text-xs text-slate-400">
         Kualli AutoTrack · Tecnología Kualli Web
-      </p>
-    </main>
+      </footer>
+    </div>
   );
 }

@@ -104,22 +104,22 @@ export default function TallerAjustesPage() {
 
   if (loading || !workshop) {
     return (
-      <main className="min-h-svh bg-[#F1F5F9] flex items-center justify-center text-sm font-semibold text-slate-600">
+      <main className="min-h-svh bg-[#F4F5F7] flex items-center justify-center text-sm font-semibold text-slate-600">
         Cargando ajustes...
       </main>
     );
   }
 
   return (
-    <div className="min-h-svh bg-[#F1F5F9] pb-12">
-      <header className="bg-[#0F172A] text-white sticky top-0 z-30">
-        <div className="max-w-2xl mx-auto px-4 py-3.5 flex items-center justify-between">
+    <div className="min-h-svh bg-[#F4F5F7] pb-12">
+      <header className="bg-[#090D16] text-white sticky top-0 z-30 border-b border-white/10">
+        <div className="max-w-2xl mx-auto px-4 h-15 flex items-center justify-between">
           <Link
             href="/taller"
-            className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-200"
+            className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-200 hover:text-white"
           >
             <ArrowLeft className="w-4 h-4" />
-            Volver al panel
+            <span>Piso del taller</span>
           </Link>
           <span className="text-xs text-slate-400 font-mono">{workshop.slug}</span>
         </div>
@@ -225,7 +225,7 @@ export default function TallerAjustesPage() {
                   onChange={(e) =>
                     setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
                   }
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 font-mono font-bold"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-[#F8FAFC] font-bold tabular-nums"
                 />
               </div>
             </div>
@@ -334,11 +334,10 @@ export default function TallerAjustesPage() {
           <button
             type="submit"
             disabled={saving}
-            style={{ backgroundColor: accentColor }}
-            className="w-full text-white font-extrabold text-base py-4 rounded-xl shadow-md flex items-center justify-center gap-2 active:scale-[0.99] transition"
+            className="w-full bg-[#0F172A] hover:bg-slate-800 text-white font-bold text-base py-4 rounded-xl flex items-center justify-center gap-2 active:scale-[0.99] transition"
           >
             <Save className="w-5 h-5" />
-            {saving ? "Guardando cambios..." : "Guardar ajustes del taller"}
+            <span>{saving ? "Guardando cambios..." : "Guardar ajustes del taller"}</span>
           </button>
         </form>
       </main>

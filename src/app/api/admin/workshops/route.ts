@@ -6,6 +6,7 @@ import {
   isSupabaseConfigured,
   SUPABASE_CONFIG_ERROR,
 } from "@/lib/supabase";
+import { hashPinServer } from "@/lib/pin-crypto";
 
 export async function GET(req: NextRequest) {
   if (!isAdminRequestAuthorized(req)) {
@@ -45,8 +46,32 @@ export async function POST(req: NextRequest) {
     value?: string;
   };
 
+  const serviceClient = getServerServiceSupabaseClient();
+
+  if (body.action === "reset_pin" && serviceClient) {
+    const newPin = (body.value || "").trim();
+    if (newPin.length < 4) {
+      return NextResponse.json(
+        { error: "El nuevo PIN debe tener al menos 4 dígitos." },
+        { status: 400 }
+      );
+    }
+    const { error } = await serviceClient
+      .from("workshops")
+      .update({
+        pin_hash: hashPinServer(newPin),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", body.workshopId);
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+    return NextResponse.json({ ok: true });
+  }
+
   const adminSecret = getAdminMasterPassword();
-  const client = getServerServiceSupabaseClient() || getPublicSupabaseClient();
+  const client = serviceClient || getPublicSupabaseClient();
 
   const { data, error } = await client.rpc("admin_manage_workshop", {
     p_admin_secret: adminSecret,

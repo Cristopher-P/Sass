@@ -35,7 +35,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0F172A",
+  themeColor: "#090D16",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -51,7 +51,7 @@ export default function RootLayout({
       lang="es-MX"
       className={`${jakarta.variable} ${jetbrains.variable} h-full antialiased`}
     >
-      <body className="min-h-svh flex flex-col bg-[#F1F5F9] text-[#0F172A]">
+      <body className="min-h-svh flex flex-col bg-[#F4F5F7] text-[#0F172A]">
         <PwaRegistrar />
         {children}
       </body>

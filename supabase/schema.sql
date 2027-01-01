@@ -105,7 +105,7 @@ returns uuid
 language plpgsql
 stable
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_token text;
@@ -202,7 +202,7 @@ create or replace function public.register_workshop_trial(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_clean_phone text;
@@ -273,7 +273,7 @@ create or replace function public.login_workshop(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_clean_phone text;
@@ -330,7 +330,7 @@ returns jsonb
 language plpgsql
 stable
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_vehicle public.vehicles;
@@ -416,7 +416,7 @@ returns void
 language plpgsql
 stable
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_expected text;
@@ -446,7 +446,7 @@ returns jsonb
 language plpgsql
 stable
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_result jsonb;
@@ -491,7 +491,7 @@ create or replace function public.admin_manage_workshop(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_updated public.workshops;
