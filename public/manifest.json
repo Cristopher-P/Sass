@@ -1,0 +1,26 @@
+{
+  "name": "Kualli AutoTrack — Control de Taller",
+  "short_name": "AutoTrack",
+  "description": "Control de autos en taller y seguimiento fotográfico en vivo para tus clientes.",
+  "start_url": "/taller",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0F172A",
+  "theme_color": "#0F172A",
+  "lang": "es-MX",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
