@@ -449,8 +449,9 @@ export async function createOptionalDemoVehicle(): Promise<VehicleWithUpdates> {
     throw new Error(vErr?.message || "No se pudo crear el vehículo de prueba.");
   }
 
-  const nowIso = new Date().toISOString();
-  const earlierIso = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+  const nowMs = Date.now();
+  const stage1CreatedAt = new Date(nowMs - 20 * 60 * 1000).toISOString();
+  const stage2CreatedAt = new Date(nowMs - 10 * 60 * 1000).toISOString();
 
   const { data: updates, error: uErr } = await client
     .from("vehicle_updates")
@@ -463,7 +464,7 @@ export async function createOptionalDemoVehicle(): Promise<VehicleWithUpdates> {
         photo_tag: "ANTES",
         note: "Recepción inicial registrada en sistema (vehículo de prueba).",
         photos: [],
-        created_at: earlierIso,
+        created_at: stage1CreatedAt,
       },
       {
         workshop_id: workshop.id,
@@ -473,7 +474,7 @@ export async function createOptionalDemoVehicle(): Promise<VehicleWithUpdates> {
         photo_tag: "AVANCE",
         note: demoInfo.note,
         photos: [],
-        created_at: nowIso,
+        created_at: stage2CreatedAt,
       },
     ])
     .select("*");

@@ -343,7 +343,11 @@ export default function TallerDashboardPage() {
   const workshopHasZeroVehicles = vehicles.length === 0;
 
   return (
-    <div className="min-h-svh bg-[#ECEEF2] flex flex-col pb-24 md:pb-12 overflow-x-clip">
+    <div
+      className={`min-h-svh bg-[#ECEEF2] flex flex-col overflow-x-clip ${
+        vehicles.length > 0 ? "pb-24 md:pb-12" : "pb-12"
+      }`}
+    >
       {/* RIEL SUPERIOR #0B0E13 + CINTA DE LICENCIA */}
       <header className="bg-[#0B0E13] text-white sticky top-0 z-30 border-b border-white/15 safe-top">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2.5">
@@ -846,17 +850,19 @@ export default function TallerDashboardPage() {
         )}
       </main>
 
-      {/* DOCK FIJO INFERIOR EN MÓVIL (siempre disponible para crear auto en 1 toque) */}
-      <div className="fixed bottom-0 inset-x-0 z-40 md:hidden bg-[#0B0E13] border-t border-white/15 px-4 pt-2.5 safe-bottom">
-        <button
-          type="button"
-          onClick={handleOpenNewVehicle}
-          className="tactile-btn w-full py-3 rounded-md bg-[#DC2626] hover:bg-red-700 text-white font-display font-bold uppercase tracking-wider text-lg flex items-center justify-center gap-2 min-h-[48px]"
-        >
-          <Plus className="w-5 h-5 stroke-[2.75]" aria-hidden="true" />
-          <span>Nueva Orden en Bahía</span>
-        </button>
-      </div>
+      {/* DOCK FIJO INFERIOR EN MÓVIL (visible cuando ya existen órdenes en bahía) */}
+      {vehicles.length > 0 && (
+        <div className="fixed bottom-0 inset-x-0 z-40 md:hidden bg-[#0B0E13] border-t border-white/15 px-4 pt-2.5 safe-bottom">
+          <button
+            type="button"
+            onClick={handleOpenNewVehicle}
+            className="tactile-btn w-full py-3 rounded-md bg-[#DC2626] hover:bg-red-700 text-white font-display font-bold uppercase tracking-wider text-lg flex items-center justify-center gap-2 min-h-[48px]"
+          >
+            <Plus className="w-5 h-5 stroke-[2.75]" aria-hidden="true" />
+            <span>Nueva Orden en Bahía</span>
+          </button>
+        </div>
+      )}
 
       {/* MODAL DE LICENCIA VENCIDA */}
       {showExpiredModal && (

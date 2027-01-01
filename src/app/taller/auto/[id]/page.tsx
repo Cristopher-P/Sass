@@ -543,20 +543,27 @@ export default function TallerVehicleDetailPage() {
                   </span>
                   {templatesForSelectedStage.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
-                      {templatesForSelectedStage.map((tpl, i) => (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() => setNote(tpl)}
-                          className={`tactile-btn text-left text-xs px-2.5 py-1.5 rounded-[4px] border font-semibold ${
-                            note === tpl
-                              ? "bg-[#0B0E13] border-[#0B0E13] text-white"
-                              : "bg-[#ECEEF2] hover:bg-slate-300/70 border-slate-300 text-[#0B0E13]"
-                          }`}
-                        >
-                          {tpl}
-                        </button>
-                      ))}
+                      {templatesForSelectedStage.map((tpl, i) => {
+                        const isSelectedNote = note.trim() === tpl.trim();
+                        return (
+                          <button
+                            key={i}
+                            type="button"
+                            aria-pressed={isSelectedNote}
+                            onClick={() => setNote(tpl)}
+                            style={isSelectedNote ? { color: "#FFFFFF" } : undefined}
+                            className={`tactile-btn text-left text-xs px-2.5 py-1.5 rounded-[4px] border font-semibold ${
+                              isSelectedNote
+                                ? "bg-[#0B0E13] border-[#0B0E13] text-white! hover:text-white! focus:text-white! active:text-white!"
+                                : "bg-[#ECEEF2] hover:bg-slate-300/70 border-slate-300 text-[#0B0E13] active:bg-[#0B0E13] active:border-[#0B0E13] active:text-white!"
+                            }`}
+                          >
+                            <span className={isSelectedNote ? "text-white!" : undefined}>
+                              {tpl}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
 
