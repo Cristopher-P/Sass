@@ -3,22 +3,22 @@ import { GiroType } from "./types";
 export const KUALLI_SALES_WHATSAPP = "2381943301";
 
 export const GIRO_LABELS: Record<GiroType, string> = {
-  hojalateria: "Hojalatería y Pintura",
-  detallado: "Detailing y Estética",
-  mecanica: "Mecánica Automotriz",
+  hojalateria: "Hojalatería y pintura",
+  detallado: "Detailing y estética",
+  mecanica: "Mecánica automotriz",
 };
 
 export const DEFAULT_STAGES_BY_GIRO: Record<GiroType, [string, string, string, string]> = {
   hojalateria: [
     "Recibido e inspección",
-    "Hojalatería / Reparación",
+    "Hojalatería y reparación",
     "Pintura y detallado",
     "Listo para entrega",
   ],
   detallado: [
     "Recibido",
     "Lavado y descontaminado",
-    "Pulido / Cerámico",
+    "Pulido y cerámico",
     "Listo para entrega",
   ],
   mecanica: [
@@ -108,12 +108,12 @@ export const DEMO_VEHICLE_BY_GIRO: Record<
 };
 
 export const ACCENT_COLOR_PRESETS = [
-  { name: "Rojo Caliper", hex: "#DC2626" },
-  { name: "Obsidiana", hex: "#0B0E13" },
-  { name: "Azul Cabina LED", hex: "#1D4ED8" },
-  { name: "Esmeralda Racing", hex: "#15803D" },
-  { name: "Naranja Taller", hex: "#EA580C" },
-  { name: "Acero Titanio", hex: "#334155" },
+  { name: "Negro grafito", hex: "#111111" },
+  { name: "Gris espacial", hex: "#3F3F46" },
+  { name: "Verde WhatsApp", hex: "#16A34A" },
+  { name: "Verde pino", hex: "#0F766E" },
+  { name: "Pizarra", hex: "#334155" },
+  { name: "Titanio", hex: "#71717A" },
 ];
 
 export function normalizePhone(raw: string): string {

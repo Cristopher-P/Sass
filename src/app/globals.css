@@ -1,24 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  --bay-obsidian: #0b0e13;
-  --bay-gunmetal: #131822;
-  --bay-concrete: #eceef2;
-  --bay-slab: #ffffff;
-  --bay-rule: #cbd5e1;
-  --ink-primary: #0b0e13;
-  --ink-secondary: #334155;
-  --caliper-red: #dc2626;
-  --led-cobalt: #1d4ed8;
-  --signal-whatsapp: #15803d;
+  --surface-primary: #ffffff;
+  --surface-subtle: #f5f5f7;
+  --ink-primary: #111111;
+  --ink-secondary: #6e6e73;
+  --divider: #efefef;
+  --whatsapp-green: #16a34a;
 }
 
 @theme inline {
-  --color-background: var(--bay-concrete);
+  --color-background: var(--surface-primary);
   --color-foreground: var(--ink-primary);
-  --font-sans: var(--font-barlow);
-  --font-display: var(--font-barlow-condensed);
-  --font-mono: var(--font-fira-code);
+  --font-sans: var(--font-inter);
 }
 
 html {
@@ -26,26 +20,24 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   overscroll-behavior: none;
+  background: #ffffff;
 }
 
 body {
-  background: var(--bay-concrete);
-  color: var(--ink-primary);
-  font-family: var(--font-barlow), system-ui, -apple-system, sans-serif;
+  background: #ffffff;
+  color: #111111;
+  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "SF Pro Text",
+    system-ui, sans-serif;
   overscroll-behavior: none;
-  caret-color: var(--caliper-red);
-}
-
-.font-display {
-  font-family: var(--font-barlow-condensed), var(--font-barlow), sans-serif;
+  caret-color: #111111;
 }
 
 ::selection {
-  background-color: #fee2e2;
-  color: #0b0e13;
+  background-color: #efefef;
+  color: #111111;
 }
 
-/* Evita auto-zoom en iOS Safari sin desactivar zoom de accesibilidad */
+/* Evita auto-zoom en iOS Safari */
 input,
 textarea,
 select {
@@ -57,7 +49,7 @@ textarea:focus-visible,
 select:focus-visible,
 button:focus-visible,
 a:focus-visible {
-  outline: 2px solid var(--led-cobalt);
+  outline: 2px solid #111111;
   outline-offset: 2px;
 }
 
@@ -75,19 +67,13 @@ button,
   -webkit-touch-callout: none;
 }
 
-/* Feedback táctil inmediato en dispositivos touch y mouse */
+/* Respuesta física inmediata estilo iOS */
 .tactile-btn {
-  transition: transform 110ms cubic-bezier(0.2, 0, 0, 1), background-color 140ms ease, border-color 140ms ease;
+  transition: transform 100ms ease-out, opacity 120ms ease, background-color 120ms ease;
 }
 
 .tactile-btn:active:not(:disabled) {
   transform: scale(0.98);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .bay-dossier-hover:hover {
-    border-color: #0b0e13;
-  }
 }
 
 .sheet-scroll {
@@ -107,20 +93,11 @@ button,
   font-variant-numeric: tabular-nums;
 }
 
-/* Superficie arquitectónica de bahía: borde estructural nítido, cero sombra difusa SaaS */
-.bay-slab {
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-}
-
-/* Iluminación cenital sutil de cabina de inspección (sin rejilla decorativa) */
-.led-tunnel-grid {
-  background-color: #0b0e13;
-  background-image: radial-gradient(
-    75% 38% at 50% 0%,
-    rgba(255, 255, 255, 0.055),
-    transparent 75%
-  );
+@media (prefers-reduced-transparency: reduce) {
+  .frosted-bar {
+    background-color: #ffffff !important;
+    backdrop-filter: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

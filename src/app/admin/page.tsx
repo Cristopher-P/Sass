@@ -4,25 +4,15 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
-  CalendarPlus,
-  Car,
   Check,
-  CheckCircle2,
   Copy,
-  Image as ImageIcon,
-  KeyRound,
-  Link2,
-  Lock,
   LogOut,
   MessageCircle,
-  PauseCircle,
   RefreshCw,
-  ShieldCheck,
   X,
 } from "lucide-react";
 import { adminExecuteAction, adminFetchWorkshops } from "@/lib/data-service";
 import { formatDateTimeMX, getTrialStatus, GIRO_LABELS } from "@/lib/constants";
-import { LicensePlateBadge } from "@/components/LicensePlateBadge";
 import { AdminWorkshopSummary, GiroType } from "@/lib/types";
 
 export default function SuperAdminPage() {
@@ -59,7 +49,7 @@ export default function SuperAdminPage() {
       setWorkshops(list);
     } catch (err) {
       setActionMsg(
-        err instanceof Error ? err.message : "Error al consultar talleres en Supabase."
+        err instanceof Error ? err.message : "Error al consultar talleres."
       );
     } finally {
       setLoadingList(false);
@@ -116,8 +106,8 @@ export default function SuperAdminPage() {
     try {
       await adminExecuteAction({ workshopId, action, value });
       await loadWorkshops();
-      setActionMsg(label || "Acción aplicada correctamente.");
-      setTimeout(() => setActionMsg(null), 3500);
+      setActionMsg(label || "Acción aplicada.");
+      setTimeout(() => setActionMsg(null), 3200);
     } catch (err) {
       setActionMsg(err instanceof Error ? err.message : "Error en acción.");
     }
@@ -135,8 +125,7 @@ export default function SuperAdminPage() {
   }, [workshops]);
 
   const generatedInviteUrl = useMemo(() => {
-    const origin =
-      typeof window !== "undefined" ? window.location.origin : "";
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
     const qs = new URLSearchParams();
     if (leadName.trim()) qs.set("n", leadName.trim());
     if (leadTel.trim()) qs.set("tel", leadTel.replace(/\D/g, "").slice(0, 10));
@@ -147,535 +136,392 @@ export default function SuperAdminPage() {
   async function handleCopyInvite() {
     await navigator.clipboard.writeText(generatedInviteUrl);
     setCopiedLeadLink(true);
-    setTimeout(() => setCopiedLeadLink(false), 2500);
+    setTimeout(() => setCopiedLeadLink(false), 2200);
   }
 
   if (checkingAuth) {
     return (
-      <main className="min-h-svh bg-[#0B0E13] text-slate-300 flex items-center justify-center text-sm">
-        Verificando credenciales Super-Admin...
+      <main className="min-h-svh bg-[#FFFFFF] text-[#6E6E73] flex items-center justify-center text-sm">
+        Verificando...
       </main>
     );
   }
 
-  /* PANTALLA DE LOGIN SUPER-ADMIN COHERENTE CON PAGE.TSX / LOGIN */
   if (!authorized) {
     return (
-      <div className="min-h-svh bg-[#0B0E13] led-tunnel-grid text-white flex flex-col justify-between overflow-x-clip">
-        <header className="w-full border-b border-white/12 bg-[#0B0E13]/95 safe-top">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-            <Link href="/" className="flex items-center gap-2.5 min-w-0">
-              <span className="w-7 h-7 rounded-[4px] bg-[#DC2626] text-white font-display font-extrabold text-base flex items-center justify-center shrink-0">
-                K
-              </span>
-              <span className="font-display font-extrabold tracking-wider uppercase text-lg text-white truncate">
-                Kualli AutoTrack · Super-Admin
-              </span>
-            </Link>
-            <Link
-              href="/"
-              className="tactile-btn min-h-[42px] inline-flex items-center gap-1.5 text-xs font-bold text-slate-200 bg-[#131822] hover:bg-white/10 border border-white/15 px-3.5 rounded-md"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Inicio</span>
-            </Link>
-          </div>
+      <div className="min-h-svh bg-[#FFFFFF] text-[#111111] flex flex-col justify-between">
+        <header className="max-w-sm w-full mx-auto px-5 pt-6 safe-top">
+          <Link
+            href="/"
+            className="tactile-btn -ml-2 px-2 py-1.5 rounded-full inline-flex items-center gap-1.5 text-sm text-[#6E6E73] hover:text-[#111111]"
+          >
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            <span>Inicio</span>
+          </Link>
         </header>
 
-        <main className="w-full max-w-md mx-auto px-4 py-8 flex-1 flex items-center">
-          <div className="w-full rounded-md overflow-hidden border border-white/15 bg-[#131822]">
-            <div className="bg-[#0B0E13] px-5 py-4 border-b border-white/12 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <Lock className="w-5 h-5 text-[#DC2626] shrink-0" aria-hidden="true" />
-                <div>
-                  <h1 className="font-display font-extrabold uppercase text-xl tracking-wide text-white leading-none">
-                    Consola Super-Admin
-                  </h1>
-                  <p className="text-xs text-slate-400 mt-1">
-                    Control comercial de licencias Kualli Web
-                  </p>
-                </div>
-              </div>
-              <LicensePlateBadge value="ROOT-KW" inverted />
-            </div>
-
-            <div className="p-5 sm:p-6 space-y-4">
-              {!adminConfigured && (
-                <div className="rounded-md bg-amber-950/70 border border-amber-500/40 px-3.5 py-2.5 text-xs font-bold text-amber-200 leading-relaxed">
-                  Acceso bloqueado: Define la variable{" "}
-                  <code className="font-mono text-white">ADMIN_PASSWORD</code> en el servidor.
-                </div>
-              )}
-
-              {authError && (
-                <div
-                  role="alert"
-                  className="rounded-md bg-red-950/80 border border-red-500/50 px-3.5 py-2.5 text-xs font-bold text-red-200"
-                >
-                  {authError}
-                </div>
-              )}
-
-              <form onSubmit={handleLogin} className="space-y-4">
-                <div>
-                  <label
-                    htmlFor="admin-pwd"
-                    className="block text-xs font-bold uppercase tracking-wider text-slate-200 mb-1.5"
-                  >
-                    Contraseña maestra (ADMIN_PASSWORD)
-                  </label>
-                  <input
-                    id="admin-pwd"
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full px-3.5 py-3 rounded-md border border-white/20 bg-[#0B0E13] text-white placeholder:text-slate-500 font-semibold focus:border-white min-h-[48px]"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={!adminConfigured}
-                  className="tactile-btn w-full bg-[#DC2626] hover:bg-red-700 disabled:opacity-50 text-white font-display font-bold uppercase tracking-wider text-lg py-3.5 rounded-md min-h-[50px]"
-                >
-                  Abrir consola comercial
-                </button>
-              </form>
-            </div>
+        <main className="w-full max-w-sm mx-auto px-5 py-8 flex-1 flex flex-col justify-center">
+          <div className="space-y-1.5 mb-7">
+            <h1 className="text-2xl font-semibold tracking-tight text-[#111111]">
+              Administración
+            </h1>
+            <p className="text-sm text-[#6E6E73]">
+              Control de talleres y licencias de Kualli AutoTrack.
+            </p>
           </div>
+
+          {!adminConfigured && (
+            <div className="mb-4 rounded-xl bg-[#F5F5F7] px-3.5 py-2.5 text-xs text-[#111111]">
+              Define la variable ADMIN_PASSWORD en el servidor para habilitar el acceso.
+            </div>
+          )}
+
+          {authError && (
+            <div
+              role="alert"
+              className="mb-4 rounded-xl bg-[#F5F5F7] px-3.5 py-2.5 text-sm text-[#111111]"
+            >
+              {authError}
+            </div>
+          )}
+
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label
+                htmlFor="admin-pwd"
+                className="block text-xs font-medium text-[#6E6E73] mb-1"
+              >
+                Contraseña maestra
+              </label>
+              <input
+                id="admin-pwd"
+                type="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Contraseña"
+                className="w-full bg-[#F5F5F7] rounded-xl px-3.5 py-3 text-sm text-[#111111] placeholder:text-[#6E6E73]"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={!adminConfigured}
+              className="tactile-btn w-full bg-[#111111] text-white rounded-full py-3.5 text-sm font-medium disabled:opacity-50"
+            >
+              Continuar
+            </button>
+          </form>
         </main>
 
-        <footer className="w-full border-t border-white/12 py-4 px-4 text-center text-xs text-slate-400">
-          Kualli AutoTrack · Ingeniería Kualli Web
+        <footer className="py-5 text-center text-xs text-[#6E6E73]">
+          Kualli AutoTrack
         </footer>
       </div>
     );
   }
 
-  /* CONSOLA SUPER-ADMIN AUTENTICADA (#0B0E13 / #131822) */
   return (
-    <div className="min-h-svh bg-[#0B0E13] led-tunnel-grid text-white pb-14 overflow-x-clip">
-      <header className="bg-[#0B0E13]/95 sticky top-0 z-30 border-b border-white/12 safe-top">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-7 h-7 rounded-[4px] bg-[#DC2626] text-white font-display font-extrabold text-base flex items-center justify-center shrink-0">
-              K
-            </span>
-            <div className="min-w-0">
-              <h1 className="font-display font-extrabold uppercase tracking-wide text-lg sm:text-xl leading-none truncate">
-                Kualli AutoTrack · Super-Admin
-              </h1>
-              <span className="text-[11px] text-slate-400 block truncate mt-0.5">
-                Telemetría comercial, prospectos calientes y licencias
-              </span>
-            </div>
-          </div>
+    <div className="min-h-svh bg-[#FFFFFF] text-[#111111] pb-16">
+      <header className="max-w-3xl mx-auto px-5 pt-6 pb-4 safe-top flex items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-[#111111]">
+            Talleres registrados
+          </h1>
+          <p className="text-xs text-[#6E6E73] mt-1 tabular-nums">
+            {metrics.total} talleres · {metrics.paid} activos · {metrics.inTrial} en prueba ·{" "}
+            {metrics.totalCars} autos · {metrics.totalPhotos} fotos
+          </p>
+        </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={loadWorkshops}
-              className="tactile-btn inline-flex items-center gap-1.5 px-3 rounded-md bg-[#131822] hover:bg-white/10 border border-white/15 text-xs font-bold text-slate-200 min-h-[40px]"
-            >
-              <RefreshCw
-                className={`w-3.5 h-3.5 ${loadingList ? "animate-spin" : ""}`}
-                aria-hidden="true"
-              />
-              <span className="hidden sm:inline">Actualizar</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="tactile-btn inline-flex items-center gap-1.5 px-3 rounded-md bg-[#131822] hover:bg-white/10 border border-white/15 text-xs font-bold text-slate-300 min-h-[40px]"
-            >
-              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Salir</span>
-            </button>
-          </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={loadWorkshops}
+            aria-label="Actualizar lista"
+            className="tactile-btn w-9 h-9 rounded-full bg-[#F5F5F7] hover:bg-[#EFEFEF] text-[#111111] flex items-center justify-center"
+          >
+            <RefreshCw
+              className={`w-4 h-4 ${loadingList ? "animate-spin" : ""}`}
+              aria-hidden="true"
+            />
+          </button>
+          <button
+            type="button"
+            onClick={handleLogout}
+            aria-label="Cerrar sesión"
+            className="tactile-btn w-9 h-9 rounded-full bg-[#F5F5F7] hover:bg-[#EFEFEF] text-[#111111] flex items-center justify-center"
+          >
+            <LogOut className="w-4 h-4" aria-hidden="true" />
+          </button>
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
+      <main className="max-w-3xl mx-auto px-5 space-y-8">
         {actionMsg && (
           <div
             role="status"
-            className="rounded-md bg-emerald-950/80 border border-emerald-500/40 px-4 py-3 text-sm font-bold text-emerald-200 flex items-center gap-2"
+            className="rounded-xl bg-[#F5F5F7] px-4 py-3 text-sm text-[#111111]"
           >
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
-            <span>{actionMsg}</span>
+            {actionMsg}
           </div>
         )}
 
-        {/* KPIS GLOBALES */}
-        <section className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-          <div className="rounded-md bg-[#131822] border border-white/15 border-l-4 border-l-white px-4 py-3.5">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-              Talleres Totales
-            </span>
-            <p className="font-display text-3xl font-extrabold text-white tabular-nums leading-none mt-1.5">
-              {metrics.total}
-            </p>
+        {/* Generador limpio de enlace de prueba */}
+        <section className="pt-4 border-t border-[#EFEFEF] space-y-3">
+          <h2 className="text-sm font-semibold text-[#111111]">
+            Enlace personalizado de prueba (7 días)
+          </h2>
+
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+            <input
+              type="text"
+              aria-label="Nombre del taller"
+              value={leadName}
+              onChange={(e) => setLeadName(e.target.value)}
+              placeholder="Nombre del taller"
+              className="bg-[#F5F5F7] rounded-xl px-3.5 py-2.5 text-sm text-[#111111] placeholder:text-[#6E6E73]"
+            />
+            <input
+              type="tel"
+              aria-label="WhatsApp"
+              inputMode="numeric"
+              maxLength={10}
+              value={leadTel}
+              onChange={(e) =>
+                setLeadTel(e.target.value.replace(/\D/g, "").slice(0, 10))
+              }
+              placeholder="WhatsApp (10 dígitos)"
+              className="bg-[#F5F5F7] rounded-xl px-3.5 py-2.5 text-sm text-[#111111] placeholder:text-[#6E6E73] tabular-nums"
+            />
+            <select
+              aria-label="Giro"
+              value={leadGiro}
+              onChange={(e) => setLeadGiro(e.target.value as GiroType)}
+              className="bg-[#F5F5F7] rounded-xl px-3.5 py-2.5 text-sm text-[#111111]"
+            >
+              <option value="hojalateria">Hojalatería</option>
+              <option value="detallado">Detailing</option>
+              <option value="mecanica">Mecánica</option>
+            </select>
+            <button
+              type="button"
+              onClick={handleCopyInvite}
+              className="tactile-btn bg-[#111111] text-white rounded-full py-2.5 px-4 text-xs font-medium inline-flex items-center justify-center gap-1.5"
+            >
+              {copiedLeadLink ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-[#16A34A]" aria-hidden="true" />
+                  <span>Copiado</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Copiar enlace</span>
+                </>
+              )}
+            </button>
           </div>
 
-          <div className="rounded-md bg-[#131822] border border-white/15 border-l-4 border-l-[#15803D] px-4 py-3.5">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-400 block">
-              Activos (Pagados)
-            </span>
-            <p className="font-display text-3xl font-extrabold text-emerald-400 tabular-nums leading-none mt-1.5">
-              {metrics.paid}
-            </p>
-          </div>
-
-          <div className="rounded-md bg-[#131822] border border-white/15 border-l-4 border-l-amber-400 px-4 py-3.5">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-300 block">
-              En Prueba 7d
-            </span>
-            <p className="font-display text-3xl font-extrabold text-amber-300 tabular-nums leading-none mt-1.5">
-              {metrics.inTrial}
-            </p>
-          </div>
-
-          <div className="rounded-md bg-[#131822] border border-white/15 border-l-4 border-l-[#DC2626] px-4 py-3.5">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-              Autos Totales
-            </span>
-            <p className="font-display text-3xl font-extrabold text-white tabular-nums leading-none mt-1.5">
-              {metrics.totalCars}
-            </p>
-          </div>
-
-          <div className="col-span-2 sm:col-span-1 rounded-md bg-[#131822] border border-white/15 border-l-4 border-l-[#1D4ED8] px-4 py-3.5">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-              Fotos WebP
-            </span>
-            <p className="font-display text-3xl font-extrabold text-blue-400 tabular-nums leading-none mt-1.5">
-              {metrics.totalPhotos}
-            </p>
-          </div>
+          <p className="text-xs text-[#6E6E73] truncate">{generatedInviteUrl}</p>
         </section>
 
-        {/* GENERADOR RÁPIDO DE LINKS /probar?... */}
-        <section className="rounded-md border border-white/15 bg-[#131822] overflow-hidden">
-          <div className="bg-[#0B0E13] px-4 sm:px-5 py-3 border-b border-white/12 flex items-center gap-2">
-            <Link2 className="w-4 h-4 text-[#DC2626] shrink-0" aria-hidden="true" />
-            <h2 className="font-display font-bold uppercase tracking-wider text-sm sm:text-base text-white">
-              Generador rápido de links de prueba 7 días (/probar)
-            </h2>
-          </div>
-
-          <div className="p-4 sm:p-5 space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-              <input
-                type="text"
-                aria-label="Nombre del taller prospecto"
-                value={leadName}
-                onChange={(e) => setLeadName(e.target.value)}
-                placeholder="Nombre del taller prospecto"
-                className="px-3.5 py-2.5 rounded-md border border-white/20 bg-[#0B0E13] text-white placeholder:text-slate-500 text-sm font-semibold focus:border-white min-h-[44px]"
-              />
-              <input
-                type="tel"
-                aria-label="WhatsApp del prospecto"
-                inputMode="numeric"
-                maxLength={10}
-                value={leadTel}
-                onChange={(e) =>
-                  setLeadTel(e.target.value.replace(/\D/g, "").slice(0, 10))
-                }
-                placeholder="WhatsApp (10 dígitos)"
-                className="px-3.5 py-2.5 rounded-md border border-white/20 bg-[#0B0E13] text-white placeholder:text-slate-500 text-sm font-semibold tabular-nums focus:border-white min-h-[44px]"
-              />
-              <select
-                aria-label="Giro del taller prospecto"
-                value={leadGiro}
-                onChange={(e) => setLeadGiro(e.target.value as GiroType)}
-                className="px-3.5 py-2.5 rounded-md border border-white/20 bg-[#0B0E13] text-white text-sm font-bold focus:border-white min-h-[44px]"
-              >
-                <option value="hojalateria">Hojalatería y Pintura</option>
-                <option value="detallado">Detailing y Estética</option>
-                <option value="mecanica">Mecánica Automotriz</option>
-              </select>
-              <button
-                type="button"
-                onClick={handleCopyInvite}
-                className="tactile-btn bg-[#DC2626] hover:bg-red-700 text-white font-display font-bold uppercase tracking-wider text-sm px-4 py-2.5 rounded-md flex items-center justify-center gap-1.5 min-h-[44px]"
-              >
-                {copiedLeadLink ? (
-                  <>
-                    <Check className="w-4 h-4" aria-hidden="true" />
-                    <span>Enlace copiado</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-4 h-4" aria-hidden="true" />
-                    <span>Copiar enlace</span>
-                  </>
-                )}
-              </button>
-            </div>
-            <p className="text-xs font-mono text-slate-300 bg-[#0B0E13] border border-white/12 rounded-[4px] px-3 py-2 truncate">
-              {generatedInviteUrl}
-            </p>
-          </div>
-        </section>
-
-        {/* LISTA DE TALLERES REGISTRADOS */}
-        <section className="space-y-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-white">
-              Talleres en plataforma ({workshops.length})
-            </h2>
-            <span className="font-mono text-xs text-slate-400">
-              SUPABASE POSTGRES EN VIVO
-            </span>
-          </div>
-
+        {/* Lista limpia de talleres */}
+        <section className="border-t border-[#EFEFEF]">
           {workshops.length === 0 ? (
-            <div className="rounded-md border border-white/15 bg-[#131822] p-8 text-center text-sm text-slate-400">
-              Aún no hay talleres registrados en Supabase.
-            </div>
+            <p className="py-14 text-center text-sm text-[#6E6E73]">
+              Aún no hay talleres registrados.
+            </p>
           ) : (
-            <div className="space-y-3.5">
-              {workshops.map((w) => {
-                const trial = getTrialStatus(w);
-                const isHotProspect =
-                  !trial.isPaidActive && (w.vehicles_count > 0 || w.photos_count > 0);
-                const ownerWaUrl = `https://wa.me/52${w.phone}?text=${encodeURIComponent(
-                  `Hola, te escribimos de Kualli Web sobre tu prueba de Kualli AutoTrack en ${w.name}. ¿Cómo te ha funcionado con tus clientes?`
-                )}`;
+            workshops.map((w) => {
+              const trial = getTrialStatus(w);
+              const ownerWaUrl = `https://wa.me/52${w.phone}?text=${encodeURIComponent(
+                `Hola, te escribimos de Kualli Web sobre tu cuenta de Kualli AutoTrack en ${w.name}. ¿Cómo te ha funcionado con tus clientes?`
+              )}`;
 
-                return (
-                  <div
-                    key={w.id}
-                    className={`rounded-md border border-white/15 bg-[#131822] overflow-hidden ${
-                      isHotProspect ? "border-l-4 border-l-[#DC2626]" : ""
-                    }`}
-                  >
-                    <div className="bg-[#0B0E13] px-4 sm:px-5 py-3 border-b border-white/12 flex flex-wrap items-center justify-between gap-2.5">
-                      <div className="flex items-center gap-2.5 flex-wrap min-w-0">
-                        <h3 className="font-display font-extrabold uppercase text-xl tracking-wide text-white">
+              const statusText = trial.isPaidActive
+                ? `Plan activo (${w.plan_type === "unico_3900" ? "$3,900 único" : "$790/mes"})`
+                : trial.isPaused
+                  ? "Pausado"
+                  : trial.isTrialExpired
+                    ? "Prueba vencida"
+                    : `Prueba: ${trial.daysLeft} ${trial.daysLeft === 1 ? "día" : "días"}`;
+
+              return (
+                <div key={w.id} className="py-5 border-b border-[#EFEFEF] space-y-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="text-base font-semibold text-[#111111]">
                           {w.name}
                         </h3>
-                        <span className="font-mono text-[11px] bg-white/10 text-slate-200 px-2 py-0.5 rounded-[3px]">
-                          {GIRO_LABELS[w.giro]}
+                        <span className="text-xs text-[#6E6E73]">
+                          · {GIRO_LABELS[w.giro]}
                         </span>
-                        {isHotProspect && (
-                          <span className="font-mono text-[11px] font-bold bg-[#DC2626] text-white px-2 py-0.5 rounded-[3px]">
-                            USO EN VIVO
-                          </span>
-                        )}
                       </div>
-
-                      <LicensePlateBadge value={w.phone} inverted />
+                      <p className="text-xs text-[#6E6E73] mt-0.5 tabular-nums">
+                        {w.phone} · {statusText} · Alta {formatDateTimeMX(w.created_at)}
+                      </p>
                     </div>
 
-                    <div className="p-4 sm:p-5 space-y-4">
-                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                        <div className="space-y-1.5 text-xs text-slate-300">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            {trial.isPaidActive ? (
-                              <span className="font-bold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 px-2.5 py-0.5 rounded-[4px]">
-                                Plan Pagado (
-                                {w.plan_type === "unico_3900"
-                                  ? "$3,900 único"
-                                  : "$790/mes"}
-                                )
-                              </span>
-                            ) : trial.isPaused ? (
-                              <span className="font-bold bg-red-500/15 border border-red-500/30 text-red-300 px-2.5 py-0.5 rounded-[4px]">
-                                Taller Pausado
-                              </span>
-                            ) : trial.isTrialExpired ? (
-                              <span className="font-bold bg-amber-500/15 border border-amber-500/30 text-amber-300 px-2.5 py-0.5 rounded-[4px]">
-                                Prueba vencida (0 días)
-                              </span>
-                            ) : (
-                              <span className="font-bold bg-blue-500/15 border border-blue-500/30 text-blue-300 px-2.5 py-0.5 rounded-[4px] tabular-nums">
-                                Prueba activa: {trial.daysLeft}{" "}
-                                {trial.daysLeft === 1 ? "día" : "días"}
-                              </span>
-                            )}
-                            <span className="text-slate-400 tabular-nums">
-                              Registro:{" "}
-                              <strong className="text-slate-200">
-                                {formatDateTimeMX(w.created_at)}
-                              </strong>
-                            </span>
-                          </div>
-                          <p className="font-mono text-[11px] text-slate-500">
-                            slug: {w.slug}
-                          </p>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0B0E13] border border-white/15 text-white text-xs font-bold tabular-nums">
-                            <Car className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-                            {w.vehicles_count} autos
-                          </span>
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0B0E13] border border-white/15 text-white text-xs font-bold tabular-nums">
-                            <ImageIcon
-                              className="w-3.5 h-3.5 text-blue-400"
-                              aria-hidden="true"
-                            />
-                            {w.photos_count} fotos
-                          </span>
-                          <a
-                            href={ownerWaUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="tactile-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#15803D] hover:bg-emerald-700 text-white text-xs font-bold min-h-[38px]"
-                          >
-                            <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>WhatsApp dueño</span>
-                          </a>
-                        </div>
-                      </div>
-
-                      {/* BOTONES DE ACCIÓN COMERCIAL EN 1 CLIC */}
-                      <div className="pt-3.5 border-t border-white/10 flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            runAction(
-                              w.id,
-                              "activate_paid",
-                              "unico_3900",
-                              `Plan Pagado ($3,900 único) activado para ${w.name}.`
-                            )
-                          }
-                          className="tactile-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-[#15803D] hover:bg-emerald-700 text-white text-xs font-bold min-h-[38px]"
-                        >
-                          <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Activar $3,900 único</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            runAction(
-                              w.id,
-                              "activate_paid",
-                              "mensual_790",
-                              `Plan Mensual ($790/mes) activado para ${w.name}.`
-                            )
-                          }
-                          className="tactile-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-[#1D4ED8] hover:bg-blue-600 text-white text-xs font-bold min-h-[38px]"
-                        >
-                          <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Activar $790/mes</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            runAction(
-                              w.id,
-                              "extend_trial",
-                              undefined,
-                              `Prueba extendida +7 días para ${w.name}.`
-                            )
-                          }
-                          className="tactile-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-[#0B0E13] hover:bg-white/10 text-slate-100 border border-white/15 text-xs font-bold min-h-[38px]"
-                        >
-                          <CalendarPlus className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-                          <span>+7 días prueba</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            runAction(
-                              w.id,
-                              "pause",
-                              undefined,
-                              `Taller ${w.name} pausado.`
-                            )
-                          }
-                          className="tactile-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/30 text-xs font-bold min-h-[38px]"
-                        >
-                          <PauseCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Pausar taller</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPinTarget(w);
-                            setNewPinValue("");
-                          }}
-                          className="tactile-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-[#0B0E13] hover:bg-white/10 text-slate-300 border border-white/15 text-xs font-bold min-h-[38px]"
-                        >
-                          <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Resetear PIN</span>
-                        </button>
-                      </div>
+                    <div className="flex items-center gap-3 text-xs text-[#6E6E73] tabular-nums">
+                      <span>
+                        <strong className="text-[#111111] font-medium">
+                          {w.vehicles_count}
+                        </strong>{" "}
+                        autos
+                      </span>
+                      <span>
+                        <strong className="text-[#111111] font-medium">
+                          {w.photos_count}
+                        </strong>{" "}
+                        fotos
+                      </span>
+                      <a
+                        href={ownerWaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="tactile-btn inline-flex items-center gap-1.5 rounded-full bg-[#F5F5F7] hover:bg-[#EFEFEF] px-3 py-1.5 text-xs font-medium text-[#111111]"
+                      >
+                        <MessageCircle
+                          className="w-3.5 h-3.5 text-[#16A34A]"
+                          aria-hidden="true"
+                        />
+                        <span>WhatsApp</span>
+                      </a>
                     </div>
                   </div>
-                );
-              })}
-            </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        runAction(
+                          w.id,
+                          "activate_paid",
+                          "unico_3900",
+                          `Plan $3,900 único activado para ${w.name}.`
+                        )
+                      }
+                      className="tactile-btn rounded-full bg-[#111111] text-white px-3.5 py-1.5 text-xs font-medium"
+                    >
+                      Activar $3,900
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        runAction(
+                          w.id,
+                          "activate_paid",
+                          "mensual_790",
+                          `Plan $790/mes activado para ${w.name}.`
+                        )
+                      }
+                      className="tactile-btn rounded-full bg-[#F5F5F7] hover:bg-[#EFEFEF] text-[#111111] px-3.5 py-1.5 text-xs font-medium"
+                    >
+                      Activar $790/mes
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        runAction(
+                          w.id,
+                          "extend_trial",
+                          undefined,
+                          `Prueba extendida +7 días para ${w.name}.`
+                        )
+                      }
+                      className="tactile-btn rounded-full bg-[#F5F5F7] hover:bg-[#EFEFEF] text-[#111111] px-3.5 py-1.5 text-xs font-medium"
+                    >
+                      +7 días
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        runAction(w.id, "pause", undefined, `Taller ${w.name} pausado.`)
+                      }
+                      className="tactile-btn rounded-full bg-[#F5F5F7] hover:bg-[#EFEFEF] text-[#6E6E73] hover:text-[#111111] px-3.5 py-1.5 text-xs font-medium"
+                    >
+                      Pausar
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPinTarget(w);
+                        setNewPinValue("");
+                      }}
+                      className="tactile-btn rounded-full bg-[#F5F5F7] hover:bg-[#EFEFEF] text-[#6E6E73] hover:text-[#111111] px-3.5 py-1.5 text-xs font-medium"
+                    >
+                      Cambiar PIN
+                    </button>
+                  </div>
+                </div>
+              );
+            })
           )}
         </section>
       </main>
 
-      {/* MODAL RESETEAR PIN */}
+      {/* Modal limpio para resetear PIN */}
       {pinTarget && (
-        <div className="fixed inset-0 z-50 bg-[#0B0E13]/85 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/30 backdrop-blur-[2px] flex items-center justify-center p-5">
           <div
             role="dialog"
             aria-modal="true"
-            className="bg-[#131822] text-white rounded-md max-w-sm w-full overflow-hidden border border-white/15"
+            className="bg-[#FFFFFF] rounded-2xl max-w-xs w-full p-5 space-y-4 shadow-xl"
           >
-            <div className="bg-[#0B0E13] px-5 py-3.5 border-b border-white/12 flex items-center justify-between">
-              <h3 className="font-display text-xl font-extrabold uppercase text-white truncate">
-                Resetear PIN · {pinTarget.name}
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-base font-semibold text-[#111111] truncate">
+                Nuevo PIN · {pinTarget.name}
               </h3>
               <button
                 type="button"
-                aria-label="Cerrar modal"
+                aria-label="Cerrar"
                 onClick={() => setPinTarget(null)}
-                className="p-1 text-slate-400 hover:text-white"
+                className="w-7 h-7 rounded-full bg-[#F5F5F7] text-[#6E6E73] flex items-center justify-center"
               >
-                <X className="w-4 h-4" aria-hidden="true" />
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </div>
-            <div className="p-5 space-y-4">
-              <input
-                type="text"
-                inputMode="numeric"
-                aria-label="Nuevo PIN"
-                value={newPinValue}
-                onChange={(e) => setNewPinValue(e.target.value)}
-                placeholder="Nuevo PIN (mínimo 4 dígitos)"
-                className="w-full px-3.5 py-3 rounded-md border border-white/20 bg-[#0B0E13] text-white placeholder:text-slate-500 font-semibold tabular-nums focus:border-white"
-              />
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPinTarget(null)}
-                  className="tactile-btn px-4 py-2 rounded-md bg-[#0B0E13] border border-white/15 text-xs font-bold text-slate-300 min-h-[42px]"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    if (newPinValue.trim().length < 4) return;
-                    await runAction(
-                      pinTarget.id,
-                      "reset_pin",
-                      newPinValue.trim(),
-                      `PIN actualizado para ${pinTarget.name}.`
-                    );
-                    setPinTarget(null);
-                  }}
-                  className="tactile-btn px-4 py-2 rounded-md bg-[#DC2626] hover:bg-red-700 text-white font-display uppercase tracking-wider text-sm font-bold min-h-[42px]"
-                >
-                  Guardar PIN
-                </button>
-              </div>
+
+            <input
+              type="text"
+              inputMode="numeric"
+              aria-label="Nuevo PIN"
+              value={newPinValue}
+              onChange={(e) => setNewPinValue(e.target.value)}
+              placeholder="Mínimo 4 dígitos"
+              className="w-full bg-[#F5F5F7] rounded-xl px-3.5 py-3 text-sm text-[#111111] tabular-nums"
+            />
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPinTarget(null)}
+                className="rounded-full px-4 py-2 text-xs font-medium text-[#6E6E73] hover:text-[#111111]"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (newPinValue.trim().length < 4) return;
+                  await runAction(
+                    pinTarget.id,
+                    "reset_pin",
+                    newPinValue.trim(),
+                    `PIN actualizado para ${pinTarget.name}.`
+                  );
+                  setPinTarget(null);
+                }}
+                className="tactile-btn rounded-full bg-[#111111] text-white px-4 py-2 text-xs font-medium"
+              >
+                Guardar
+              </button>
             </div>
           </div>
         </div>

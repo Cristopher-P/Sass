@@ -347,9 +347,7 @@ export async function createWorkshopVehicle(
     session.session_token
   );
 
-  const initialNote =
-    input.initial_note?.trim() ||
-    "Vehículo recibido en taller. Orden abierta y seguimiento en vivo activado.";
+  const initialNote = input.initial_note?.trim() || "";
 
   const client = getTenantSupabaseClient(session.session_token);
   const { data: created, error: vErr } = await client
@@ -462,7 +460,7 @@ export async function createOptionalDemoVehicle(): Promise<VehicleWithUpdates> {
         stage_index: 1,
         stage_label: workshop.stages[0] || "Recibido",
         photo_tag: "ANTES",
-        note: "Recepción inicial registrada en sistema (vehículo de prueba).",
+        note: "",
         photos: [],
         created_at: stage1CreatedAt,
       },
@@ -499,6 +497,66 @@ export async function createOptionalDemoVehicle(): Promise<VehicleWithUpdates> {
   };
 }
 
+export async function syncVehicleChecklistStage(
+  vehicleId: string,
+  targetStage: 1 | 2 | 3 | 4
+): Promise<VehicleWithUpdates> {
+  assertSupabaseReady();
+  const session = await refreshWorkshopSession();
+  if (!session) throw new Error("Sesión no iniciada.");
+  const workshopId = session.workshop.id;
+
+  const existing = await getWorkshopVehicleById(vehicleId);
+  if (!existing || existing.workshop_id !== workshopId) {
+    throw new Error("Vehículo no encontrado en tu taller.");
+  }
+
+  const stageLabel =
+    session.workshop.stages[targetStage - 1] || `Etapa ${targetStage}`;
+  const defaultTag: PhotoTag =
+    targetStage === 1 ? "ANTES" : targetStage === 4 ? "LISTO" : "AVANCE";
+
+  const nextStatus: OrderStatus =
+    existing.order_status === "delivered" && targetStage === 4
+      ? "delivered"
+      : targetStage === 4
+        ? "ready"
+        : "in_shop";
+
+  const nowIso = new Date().toISOString();
+  const client = getTenantSupabaseClient(session.session_token);
+
+  if (targetStage >= existing.current_stage) {
+    const { error: uErr } = await client.from("vehicle_updates").insert({
+      workshop_id: workshopId,
+      vehicle_id: existing.id,
+      stage_index: targetStage,
+      stage_label: stageLabel,
+      photo_tag: defaultTag,
+      note: "",
+      photos: [],
+    });
+    if (uErr) throw new Error(uErr.message);
+  }
+
+  const { error: vErr } = await client
+    .from("vehicles")
+    .update({
+      current_stage: targetStage,
+      order_status: nextStatus,
+      updated_at: nowIso,
+      is_demo: false,
+    })
+    .eq("id", existing.id)
+    .eq("workshop_id", workshopId);
+
+  if (vErr) throw new Error(vErr.message);
+
+  const refreshed = await getWorkshopVehicleById(existing.id);
+  if (!refreshed) throw new Error("Error al recargar vehículo.");
+  return refreshed;
+}
+
 export async function addVehicleStageUpdate(
   input: AddUpdateInput
 ): Promise<VehicleWithUpdates> {
@@ -525,15 +583,16 @@ export async function addVehicleStageUpdate(
     session.session_token
   );
 
+  const nextStage = Math.max(existing.current_stage, input.stage_index) as 1 | 2 | 3 | 4;
   const nextStatus: OrderStatus =
     existing.order_status === "delivered"
       ? "delivered"
-      : input.stage_index === 4
+      : nextStage === 4
         ? "ready"
         : "in_shop";
 
   const nowIso = new Date().toISOString();
-  const noteText = input.note.trim() || `Avance actualizado a etapa: ${stageLabel}.`;
+  const noteText = input.note.trim();
 
   const client = getTenantSupabaseClient(session.session_token);
   const { error: uErr } = await client.from("vehicle_updates").insert({
@@ -550,9 +609,10 @@ export async function addVehicleStageUpdate(
   const { error: vErr } = await client
     .from("vehicles")
     .update({
-      current_stage: input.stage_index,
+      current_stage: nextStage,
       order_status: nextStatus,
       updated_at: nowIso,
+      is_demo: false,
     })
     .eq("id", existing.id)
     .eq("workshop_id", workshopId);

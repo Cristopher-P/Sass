@@ -1,34 +1,22 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow, Barlow_Condensed, Fira_Code } from "next/font/google";
+import { Inter } from "next/font/google";
 import { PwaRegistrar } from "@/components/PwaRegistrar";
 import "./globals.css";
 
-const barlow = Barlow({
-  variable: "--font-barlow",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
 });
 
-const barlowCondensed = Barlow_Condensed({
-  variable: "--font-barlow-condensed",
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
-});
-
-const firaCode = Fira_Code({
-  variable: "--font-fira-code",
-  subsets: ["latin"],
-  weight: ["500", "700"],
-});
-
 export const metadata: Metadata = {
-  title: "Kualli AutoTrack — Telemetría de Piso y Custodia Fotográfica Automotriz",
+  title: "Kualli AutoTrack — Seguimiento simple para tu taller",
   description:
-    "Sistema operativo de bahía y rastreo fotográfico en vivo por WhatsApp para estudios de Detailing, PPF, Cerámico, Hojalatería y Mecánica en México.",
+    "Checklist en un toque y seguimiento con fotos por WhatsApp para talleres de hojalatería, detailing y mecánica.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
     title: "AutoTrack",
   },
   icons: {
@@ -41,10 +29,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#0B0E13" },
-    { media: "(prefers-color-scheme: dark)", color: "#0B0E13" },
-  ],
+  themeColor: "#FFFFFF",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -57,11 +42,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="es-MX"
-      className={`${barlow.variable} ${barlowCondensed.variable} ${firaCode.variable} h-full antialiased`}
-    >
-      <body className="min-h-svh flex flex-col bg-[#ECEEF2] text-[#0B0E13]">
+    <html lang="es-MX" className={`${inter.variable} h-full antialiased`}>
+      <body className="min-h-svh flex flex-col bg-[#FFFFFF] text-[#111111]">
         <PwaRegistrar />
         {children}
       </body>
