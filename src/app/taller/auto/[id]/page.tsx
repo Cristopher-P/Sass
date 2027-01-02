@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
+  CalendarClock,
   Camera,
   Check,
   ChevronDown,
@@ -12,6 +13,7 @@ import {
   ExternalLink,
   ImagePlus,
   MessageCircle,
+  PackageCheck,
   Trash2,
   X,
 } from "lucide-react";
@@ -30,6 +32,7 @@ import {
   QUICK_NOTE_TEMPLATES,
 } from "@/lib/constants";
 import { compressImageToWebP } from "@/lib/image-compressor";
+import { LicensePlateBadge } from "@/components/LicensePlateBadge";
 import { OrderStatus, VehicleUpdate, VehicleWithUpdates, Workshop } from "@/lib/types";
 
 interface StagedPhoto {
@@ -58,20 +61,20 @@ export default function TallerVehicleDetailPage() {
   const [vehicle, setVehicle] = useState<VehicleWithUpdates | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Estado de sincronización silenciosa
   const [syncState, setSyncState] = useState<"idle" | "saving" | "saved">("idle");
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  // Modal ligero para foto o nota opcional en una etapa específica
+  // Modal limpio de Foto / Nota por etapa
   const [activeMediaStage, setActiveMediaStage] = useState<1 | 2 | 3 | 4 | null>(null);
   const [stageNote, setStageNote] = useState("");
   const [stagedPhotos, setStagedPhotos] = useState<StagedPhoto[]>([]);
   const [compressing, setCompressing] = useState(false);
   const [savingMedia, setSavingMedia] = useState(false);
 
-  // Sección plegada "Cuenta y entrega"
-  const [showAccountSection, setShowAccountSection] = useState(false);
+  // Sección Cuenta y entrega (plegable en móvil, abierta en desktop)
+  const [mobileAccountOpen, setMobileAccountOpen] = useState(false);
+  const [showEditDetails, setShowEditDetails] = useState(false);
   const [editTotal, setEditTotal] = useState("");
   const [editDeposit, setEditDeposit] = useState("");
   const [editDelivery, setEditDelivery] = useState("");
@@ -79,7 +82,6 @@ export default function TallerVehicleDetailPage() {
   const [editPlate, setEditPlate] = useState("");
   const [editClientName, setEditClientName] = useState("");
   const [editClientPhone, setEditClientPhone] = useState("");
-  const [showEditDetails, setShowEditDetails] = useState(false);
 
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
@@ -138,7 +140,7 @@ export default function TallerVehicleDetailPage() {
   function markSavedBadge() {
     setSyncState("saved");
     if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
-    syncTimerRef.current = setTimeout(() => setSyncState("idle"), 2400);
+    syncTimerRef.current = setTimeout(() => setSyncState("idle"), 2500);
   }
 
   const publicUrl = useMemo(() => {
@@ -155,18 +157,18 @@ export default function TallerVehicleDetailPage() {
     );
   }, [workshop, vehicle]);
 
-  // 0ms Optimistic UI + Auto-guardado instantáneo en segundo plano
+  // 0ms Optimistic UI + Auto-guardado instantáneo en Supabase
   async function handleToggleStage(step: 1 | 2 | 3 | 4) {
     if (!vehicle || !workshop) return;
     setError(null);
 
     const isDelivered = vehicle.order_status === "delivered";
-    const currentCompleted = isDelivered ? 4 : vehicle.current_stage;
+    const currentStage = isDelivered ? 4 : vehicle.current_stage;
 
     let targetStage: 1 | 2 | 3 | 4 = step;
-    if (step === currentCompleted && step > 1) {
+    if (step === currentStage && step > 1) {
       targetStage = (step - 1) as 1 | 2 | 3 | 4;
-    } else if (step === 1 && currentCompleted === 1) {
+    } else if (step === 1 && currentStage === 1) {
       return;
     }
 
@@ -180,7 +182,7 @@ export default function TallerVehicleDetailPage() {
     const previousSnapshot = vehicle;
     const nowIso = new Date().toISOString();
     const optimisticUpdates: VehicleUpdate[] =
-      targetStage > currentCompleted
+      targetStage > currentStage
         ? [
             {
               id: `temp-${Date.now()}`,
@@ -198,13 +200,11 @@ export default function TallerVehicleDetailPage() {
           ]
         : vehicle.updates;
 
-    // 0ms actualización inmediata en pantalla
     setVehicle({
       ...vehicle,
       current_stage: targetStage,
       order_status: nextStatus,
       updated_at: nowIso,
-      is_demo: false,
       updates: optimisticUpdates,
     });
     setSyncState("saving");
@@ -217,7 +217,7 @@ export default function TallerVehicleDetailPage() {
       setVehicle(previousSnapshot);
       setSyncState("idle");
       setError(
-        err instanceof Error ? err.message : "No se pudo sincronizar el cambio."
+        err instanceof Error ? err.message : "No se pudo sincronizar el avance."
       );
     }
   }
@@ -372,7 +372,7 @@ export default function TallerVehicleDetailPage() {
     if (!vehicle) return;
     if (!vehicle.is_demo) {
       const confirmed = window.confirm(
-        `¿Eliminar la orden de ${vehicle.vehicle_name}?`
+        `¿Seguro que deseas eliminar la orden de ${vehicle.vehicle_name}?`
       );
       if (!confirmed) return;
     }
@@ -382,23 +382,18 @@ export default function TallerVehicleDetailPage() {
 
   if (loading || !workshop || !vehicle) {
     return (
-      <div className="min-h-svh bg-[#FFFFFF] max-w-xl mx-auto px-5 pt-6 space-y-6">
-        <div className="h-5 w-20 rounded-lg bg-[#F5F5F7] animate-pulse" />
-        <div className="space-y-2">
-          <div className="h-7 w-56 rounded-lg bg-[#F5F5F7] animate-pulse" />
-          <div className="h-4 w-40 rounded-lg bg-[#F5F5F7] animate-pulse" />
-        </div>
-        <div className="space-y-4 pt-4">
-          {[1, 2, 3, 4].map((n) => (
-            <div key={n} className="h-14 rounded-xl bg-[#F5F5F7]/70 animate-pulse" />
-          ))}
+      <div className="min-h-svh bg-[#F1F5F9]">
+        <div className="h-28 bg-[#0B1220]" />
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 grid lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-7 h-80 rounded-xl bg-white border border-[#CBD5E1] animate-pulse" />
+          <div className="lg:col-span-5 h-64 rounded-xl bg-white border border-[#CBD5E1] animate-pulse" />
         </div>
       </div>
     );
   }
 
   const isDelivered = vehicle.order_status === "delivered";
-  const completedUpTo = isDelivered ? 4 : vehicle.current_stage;
+  const isReady = vehicle.order_status === "ready" || vehicle.current_stage === 4;
   const balance = Math.max(
     0,
     Number(vehicle.total_amount) - Number(vehicle.deposit_amount)
@@ -420,398 +415,538 @@ export default function TallerVehicleDetailPage() {
       : [];
 
   return (
-    <div className="min-h-svh bg-[#FFFFFF] text-[#111111] pb-28">
-      {/* Encabezado simple */}
-      <header className="max-w-xl mx-auto px-5 pt-5 pb-4 safe-top">
-        <div className="flex items-center justify-between gap-3 mb-4">
-          <Link
-            href="/taller"
-            className="tactile-btn -ml-2 px-2 py-1.5 rounded-full inline-flex items-center gap-1.5 text-sm text-[#6E6E73] hover:text-[#111111]"
-          >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            <span>Autos</span>
-          </Link>
+    <div className="min-h-svh bg-[#F1F5F9] text-slate-900">
+      {/* CABECERA OSCURA #0B1220 COMPACTA */}
+      <header className="bg-[#0B1220] text-white border-b border-white/10 safe-top">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <Link
+              href="/taller"
+              className="tactile-btn inline-flex items-center gap-1.5 text-sm font-semibold text-slate-300 hover:text-white"
+            >
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              <span>Órdenes</span>
+            </Link>
 
-          <div className="flex items-center gap-3">
-            {syncState === "saving" && (
-              <span className="text-xs text-[#6E6E73]">Guardando...</span>
-            )}
-            {syncState === "saved" && (
-              <span className="text-xs text-[#16A34A] font-medium inline-flex items-center gap-1">
-                <span>Guardado</span>
-                <Check className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
-              </span>
-            )}
+            <div className="flex items-center gap-2">
+              {syncState === "saving" && (
+                <span className="text-xs text-slate-300 bg-[#162033] border border-white/10 px-2.5 py-1 rounded-full">
+                  Guardando...
+                </span>
+              )}
+              {syncState === "saved" && (
+                <span className="text-xs text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 rounded-full font-semibold inline-flex items-center gap-1">
+                  <span>Guardado</span>
+                  <Check className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
+                </span>
+              )}
+              {vehicle.is_demo && (
+                <button
+                  type="button"
+                  onClick={handleDeleteOrder}
+                  className="text-xs font-medium text-slate-300 hover:text-white bg-[#162033] border border-white/10 px-2.5 py-1 rounded-lg"
+                >
+                  Quitar ejemplo
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+                  {vehicle.vehicle_name}
+                </h1>
+                <LicensePlateBadge code={vehicle.plate_or_folio} />
+              </div>
+              <p className="text-xs sm:text-sm text-slate-300 flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
+                <span>
+                  Cliente: <strong className="text-white">{vehicle.client_name}</strong> ({vehicle.client_phone})
+                </span>
+                {vehicle.estimated_delivery && (
+                  <span className="inline-flex items-center gap-1 text-slate-400">
+                    <CalendarClock className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Entrega: {formatDateTimeMX(vehicle.estimated_delivery)}</span>
+                  </span>
+                )}
+              </p>
+            </div>
           </div>
         </div>
-
-        <h1 className="text-xl font-semibold tracking-tight text-[#111111]">
-          {vehicle.vehicle_name}
-        </h1>
-        <p className="text-sm text-[#6E6E73] mt-0.5">
-          {vehicle.plate_or_folio} · {vehicle.client_name}
-          {isDelivered ? " · Entregado" : ""}
-        </p>
       </header>
 
-      <main className="max-w-xl mx-auto px-5">
+      {/* CONTENIDO: 2 COLUMNAS EN DESKTOP (7 / 5), 1 COLUMNA EN MÓVIL CON pb-36 REAL */}
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-36 lg:pb-16">
         {error && (
           <div
             role="alert"
-            className="mb-4 rounded-xl bg-[#F5F5F7] px-4 py-3 text-sm text-[#111111]"
+            className="mb-5 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm font-medium text-[#DC2626]"
           >
             {error}
           </div>
         )}
 
-        {/* Checklist vertical en 1 toque */}
-        <section aria-label="Etapas del vehículo" className="border-t border-[#EFEFEF]">
-          {workshop.stages.map((stageName, idx) => {
-            const step = (idx + 1) as 1 | 2 | 3 | 4;
-            const isChecked = step <= completedUpTo;
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* COLUMNA IZQUIERDA (7 cols): Tarjeta "Progreso de la orden" (Checklist directo) */}
+          <section className="lg:col-span-7 order-card overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">
+                  Progreso de la orden
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Toca una etapa para marcar y sincronizar al instante
+                </p>
+              </div>
 
-            const updatesForStage = vehicle.updates.filter(
-              (u) => u.stage_index === step
-            );
-            const latestStageTime = updatesForStage[0]?.created_at;
-            const latestNote = updatesForStage.find((u) => u.note?.trim())?.note;
-            const stagePhotos = updatesForStage.flatMap((u) =>
-              Array.isArray(u.photos) ? u.photos : []
-            );
-
-            return (
-              <div
-                key={step}
-                className="py-4 border-b border-[#EFEFEF] flex items-start justify-between gap-3"
+              <span
+                className={`text-xs font-semibold px-2.5 py-1 rounded-full shrink-0 ${
+                  isDelivered || isReady
+                    ? "bg-[#DCFCE7] text-[#15803D]"
+                    : vehicle.current_stage === 1
+                      ? "bg-[#FEF3C7] text-[#B45309]"
+                      : "bg-[#E0F2FE] text-[#0369A1]"
+                }`}
               >
-                <div className="flex items-start gap-3.5 flex-1 min-w-0">
-                  {/* Casilla circular limpia estilo iOS (24x24px) */}
-                  <button
-                    type="button"
-                    role="checkbox"
-                    aria-checked={isChecked}
-                    aria-label={`Marcar etapa ${stageName}`}
-                    onClick={() => handleToggleStage(step)}
-                    className={`tactile-btn mt-0.5 w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${
-                      isChecked
-                        ? "bg-[#111111] text-white"
-                        : "border-[1.5px] border-[#D1D1D6] bg-[#FFFFFF]"
-                    }`}
-                  >
-                    {isChecked && (
-                      <Check
-                        className="w-3.5 h-3.5 text-white stroke-[2.75]"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </button>
+                {isDelivered
+                  ? "Entregado"
+                  : isReady
+                    ? "Listo para entrega"
+                    : `Etapa ${vehicle.current_stage} de 4`}
+              </span>
+            </div>
 
-                  <div className="flex-1 min-w-0">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleStage(step)}
-                      className="text-left w-full"
-                    >
-                      <p
-                        className={`text-[15px] leading-snug ${
-                          isChecked
-                            ? "font-medium text-[#111111]"
-                            : "font-normal text-[#6E6E73]"
+            <div className="px-5">
+              {workshop.stages.map((stageName, idx) => {
+                const step = (idx + 1) as 1 | 2 | 3 | 4;
+                const isCompletedStage =
+                  isDelivered ||
+                  (vehicle.current_stage === 4 && step <= 4) ||
+                  step < vehicle.current_stage;
+                const isActiveStage =
+                  !isDelivered &&
+                  vehicle.current_stage < 4 &&
+                  step === vehicle.current_stage;
+                const isChecked = isCompletedStage || isActiveStage;
+
+                const updatesForStage = vehicle.updates.filter(
+                  (u) => u.stage_index === step
+                );
+                const latestStageTime = updatesForStage[0]?.created_at;
+                const latestNote = updatesForStage.find((u) => u.note?.trim())?.note;
+                const stagePhotos = updatesForStage.flatMap((u) =>
+                  Array.isArray(u.photos) ? u.photos : []
+                );
+
+                return (
+                  <div
+                    key={step}
+                    className="py-4 border-b border-slate-100 last:border-b-0 flex items-start justify-between gap-3"
+                  >
+                    <div className="flex items-start gap-3.5 flex-1 min-w-0">
+                      {/* Indicador circular DVI: #16A34A completadas, #0284C7 etapa actual, gris pendientes */}
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={isChecked}
+                        aria-label={`Marcar etapa ${stageName}`}
+                        onClick={() => handleToggleStage(step)}
+                        className={`tactile-btn mt-0.5 w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-all ${
+                          isCompletedStage
+                            ? "bg-[#16A34A] text-white"
+                            : isActiveStage
+                              ? "bg-[#0284C7] text-white ring-4 ring-[#E0F2FE]"
+                              : "border-2 border-slate-300 bg-white text-slate-400 hover:border-[#0284C7]"
                         }`}
                       >
-                        {stageName}
-                      </p>
-                      {isChecked && latestStageTime && (
-                        <p className="text-xs text-[#6E6E73] mt-0.5 tabular-nums">
-                          {formatShortTime(latestStageTime)}
-                        </p>
-                      )}
-                    </button>
+                        {isChecked && (
+                          <Check
+                            className="w-3.5 h-3.5 text-white stroke-[2.75]"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
 
-                    {/* Nota corta debajo del título si existe */}
-                    {latestNote && (
-                      <p className="text-sm text-[#6E6E73] mt-1.5 leading-relaxed">
-                        {latestNote}
-                      </p>
-                    )}
+                      <div className="flex-1 min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleStage(step)}
+                          className="text-left w-full"
+                        >
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span
+                              className={`text-[15px] leading-snug ${
+                                isChecked
+                                  ? "font-semibold text-slate-900"
+                                  : "font-medium text-slate-500"
+                              }`}
+                            >
+                              {stageName}
+                            </span>
+                            {isActiveStage && (
+                              <span className="text-[11px] font-semibold bg-[#E0F2FE] text-[#0369A1] px-2 py-0.5 rounded-full">
+                                En proceso
+                              </span>
+                            )}
+                          </div>
 
-                    {/* Miniaturas limpias 44x44px si esa etapa tiene fotos */}
-                    {stagePhotos.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-2 mt-2.5">
-                        {stagePhotos.map((url, pIdx) => (
-                          <button
-                            key={pIdx}
-                            type="button"
-                            onClick={() => setLightboxUrl(url)}
-                            className="tactile-btn block overflow-hidden rounded-lg bg-[#F5F5F7]"
-                          >
-                            <img
-                              src={url}
-                              alt={`${stageName} ${pIdx + 1}`}
-                              className="w-11 h-11 object-cover rounded-lg"
-                            />
-                          </button>
-                        ))}
+                          {isChecked && latestStageTime && (
+                            <p className="text-xs text-slate-400 mt-0.5 tabular-nums">
+                              {formatShortTime(latestStageTime)}
+                            </p>
+                          )}
+                        </button>
+
+                        {latestNote && (
+                          <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
+                            {latestNote}
+                          </p>
+                        )}
+
+                        {stagePhotos.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-2 mt-2.5">
+                            {stagePhotos.map((url, pIdx) => (
+                              <button
+                                key={pIdx}
+                                type="button"
+                                onClick={() => setLightboxUrl(url)}
+                                className="tactile-btn block overflow-hidden rounded-lg border border-slate-200 bg-slate-100"
+                              >
+                                <img
+                                  src={url}
+                                  alt={`${stageName} ${pIdx + 1}`}
+                                  className="w-[52px] h-[52px] object-cover rounded-lg"
+                                />
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                </div>
+                    </div>
 
-                {/* Botón ícono discreto (40x40px) para subir foto o nota opcional */}
+                    {/* 1 solo botón compacto a la derecha: Foto / Nota */}
+                    <button
+                      type="button"
+                      onClick={() => openMediaModalForStage(step)}
+                      className="tactile-btn px-2.5 py-1.5 rounded-lg bg-[#F1F5F9] hover:bg-slate-200/80 border border-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
+                    >
+                      <Camera className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                      <span>Foto / Nota</span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* COLUMNA DERECHA (5 cols): Acciones al cliente (Desktop) + Cuenta y entrega */}
+          <aside className="lg:col-span-5 space-y-5">
+            {/* Tarjeta de comunicación al cliente en Desktop */}
+            <section className="hidden lg:block order-card p-5 space-y-3">
+              <h2 className="text-sm font-bold text-slate-900">
+                Notificación al cliente
+              </h2>
+              <a
+                href={clientWaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="tactile-btn w-full bg-[#16A34A] hover:bg-[#15803D] text-white rounded-xl py-3 px-4 text-sm sm:text-base font-semibold whitespace-nowrap inline-flex items-center justify-center gap-2"
+              >
+                <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Avisar avance por WhatsApp</span>
+              </a>
+
+              <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
-                  onClick={() => openMediaModalForStage(step)}
-                  aria-label={`Agregar foto o nota en ${stageName}`}
-                  title="Agregar foto o nota"
-                  className="tactile-btn w-10 h-10 rounded-full bg-[#F5F5F7] hover:bg-[#EFEFEF] text-[#6E6E73] hover:text-[#111111] flex items-center justify-center shrink-0"
+                  onClick={handleCopyClientLink}
+                  className="tactile-btn rounded-xl bg-[#F1F5F9] hover:bg-slate-200/80 border border-[#CBD5E1] py-2.5 px-3 text-xs font-semibold text-slate-800 inline-flex items-center justify-center gap-1.5"
                 >
-                  <Camera className="w-[18px] h-[18px]" aria-hidden="true" />
+                  {copied ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[#16A34A]" aria-hidden="true" />
+                      <span>Link copiado</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                      <span>Copiar link</span>
+                    </>
+                  )}
                 </button>
+
+                <Link
+                  href={`/auto/${vehicle.public_token}`}
+                  target="_blank"
+                  className="tactile-btn rounded-xl bg-[#F1F5F9] hover:bg-slate-200/80 border border-[#CBD5E1] py-2.5 px-3 text-xs font-semibold text-slate-800 inline-flex items-center justify-center gap-1.5"
+                >
+                  <ExternalLink className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                  <span>Ver vista cliente</span>
+                </Link>
               </div>
-            );
-          })}
-        </section>
+            </section>
 
-        {/* Opciones secundarias plegadas: "Cuenta y entrega" */}
-        <section className="border-b border-[#EFEFEF]">
-          <button
-            type="button"
-            onClick={() => setShowAccountSection((v) => !v)}
-            className="w-full py-4 flex items-center justify-between gap-3 text-left"
-          >
-            <span className="text-sm font-medium text-[#111111]">
-              Cuenta y entrega
-            </span>
-            <div className="flex items-center gap-2 text-xs text-[#6E6E73] tabular-nums">
-              {Number(vehicle.total_amount) > 0 && (
-                <span>
-                  {balance > 0 ? `Restante ${formatMXN(balance)}` : "Liquidado"}
-                </span>
-              )}
-              <ChevronDown
-                className={`w-4 h-4 transition-transform ${
-                  showAccountSection ? "rotate-180" : ""
+            {/* Tarjeta "Cuenta y entrega" (plegable en móvil con margen inferior amplio, fija en desktop) */}
+            <section className="order-card overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setMobileAccountOpen((v) => !v)}
+                className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left lg:cursor-default"
+              >
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900">
+                    Cuenta y entrega
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5 lg:hidden">
+                    {Number(vehicle.total_amount) > 0
+                      ? balance > 0
+                        ? `Saldo pendiente: ${formatMXN(balance)}`
+                        : "Orden liquidada"
+                      : "Montos, entrega y estado final"}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {Number(vehicle.total_amount) > 0 && (
+                    <span
+                      className={`text-xs font-semibold px-2.5 py-0.5 rounded-md tabular-nums ${
+                        balance > 0
+                          ? "bg-[#FEF3C7] text-[#B45309]"
+                          : "bg-[#DCFCE7] text-[#15803D]"
+                      }`}
+                    >
+                      {balance > 0 ? formatMXN(balance) : "Liquidado"}
+                    </span>
+                  )}
+                  <ChevronDown
+                    className={`w-4 h-4 text-slate-400 transition-transform lg:hidden ${
+                      mobileAccountOpen ? "rotate-180" : ""
+                    }`}
+                    aria-hidden="true"
+                  />
+                </div>
+              </button>
+
+              <div
+                className={`px-5 pb-5 space-y-4 border-t border-slate-100 pt-4 ${
+                  mobileAccountOpen ? "block" : "hidden lg:block"
                 }`}
-                aria-hidden="true"
-              />
-            </div>
-          </button>
-
-          {showAccountSection && (
-            <div className="pb-5 space-y-4">
-              {Number(vehicle.total_amount) > 0 && (
-                <div className="rounded-xl bg-[#F5F5F7] p-3.5 space-y-2 text-sm tabular-nums">
-                  <div className="flex items-center justify-between text-[#6E6E73]">
-                    <span>Total</span>
-                    <span className="text-[#111111] font-medium">
+              >
+                <div className="rounded-xl bg-[#F8FAFC] border border-slate-200 p-3.5 space-y-2 text-sm tabular-nums">
+                  <div className="flex items-center justify-between text-slate-500">
+                    <span>Presupuesto</span>
+                    <span className="text-slate-900 font-semibold">
                       {formatMXN(vehicle.total_amount)}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between text-[#6E6E73]">
+                  <div className="flex items-center justify-between text-slate-500">
                     <span>Anticipo</span>
-                    <span className="text-[#111111] font-medium">
+                    <span className="text-[#15803D] font-semibold">
                       {formatMXN(vehicle.deposit_amount)}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between pt-1.5 border-t border-[#E5E5EA] font-semibold text-[#111111]">
-                    <span>Restante</span>
-                    <span>{formatMXN(balance)}</span>
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-200 font-bold text-slate-900">
+                    <span>Saldo al entregar</span>
+                    <span className={balance > 0 ? "text-[#B45309]" : "text-[#15803D]"}>
+                      {formatMXN(balance)}
+                    </span>
                   </div>
                 </div>
-              )}
 
-              {vehicle.estimated_delivery && (
+                {/* Switch mostrar saldo al cliente */}
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-[#6E6E73]">Entrega estimada</span>
-                  <span className="text-[#111111] tabular-nums">
-                    {formatDateTimeMX(vehicle.estimated_delivery)}
+                  <span className="text-slate-600 font-medium">
+                    Mostrar saldo en enlace del cliente
                   </span>
-                </div>
-              )}
-
-              {/* Switch mostrar saldo */}
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-[#6E6E73]">Mostrar saldo al cliente</span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={vehicle.show_balance}
-                  onClick={handleToggleShowBalance}
-                  className={`relative w-11 h-6 rounded-full transition-colors ${
-                    vehicle.show_balance ? "bg-[#111111]" : "bg-[#E5E5EA]"
-                  }`}
-                >
-                  <span
-                    className={`block w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
-                      vehicle.show_balance ? "translate-x-5.5" : "translate-x-0.5"
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={vehicle.show_balance}
+                    onClick={handleToggleShowBalance}
+                    className={`relative w-11 h-6 rounded-full transition-colors ${
+                      vehicle.show_balance ? "bg-[#0284C7]" : "bg-slate-300"
                     }`}
-                  />
-                </button>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={handleToggleDelivered}
-                  className="tactile-btn rounded-full bg-[#F5F5F7] hover:bg-[#EFEFEF] px-4 py-2 text-xs font-medium text-[#111111]"
-                >
-                  {isDelivered ? "Regresar a activo" : "Marcar como entregado"}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setShowEditDetails((v) => !v)}
-                  className="tactile-btn rounded-full bg-[#F5F5F7] hover:bg-[#EFEFEF] px-4 py-2 text-xs font-medium text-[#111111]"
-                >
-                  {showEditDetails ? "Cerrar edición" : "Editar montos o datos"}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleDeleteOrder}
-                  className="ml-auto inline-flex items-center gap-1 text-xs text-[#6E6E73] hover:text-[#111111] py-2 px-2"
-                >
-                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Eliminar</span>
-                </button>
-              </div>
-
-              {showEditDetails && (
-                <form
-                  onSubmit={handleSaveAccountAndDelivery}
-                  className="pt-2 space-y-3 border-t border-[#EFEFEF]"
-                >
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div>
-                      <label className="block text-xs text-[#6E6E73] mb-1">
-                        Total ($)
-                      </label>
-                      <input
-                        type="number"
-                        min="0"
-                        value={editTotal}
-                        onChange={(e) => setEditTotal(e.target.value)}
-                        className="w-full bg-[#F5F5F7] rounded-xl px-3 py-2.5 text-sm tabular-nums"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs text-[#6E6E73] mb-1">
-                        Anticipo ($)
-                      </label>
-                      <input
-                        type="number"
-                        min="0"
-                        value={editDeposit}
-                        onChange={(e) => setEditDeposit(e.target.value)}
-                        className="w-full bg-[#F5F5F7] rounded-xl px-3 py-2.5 text-sm tabular-nums"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs text-[#6E6E73] mb-1">
-                      Entrega estimada
-                    </label>
-                    <input
-                      type="datetime-local"
-                      value={editDelivery}
-                      onChange={(e) => setEditDelivery(e.target.value)}
-                      className="w-full bg-[#F5F5F7] rounded-xl px-3 py-2.5 text-sm tabular-nums"
+                  >
+                    <span
+                      className={`block w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
+                        vehicle.show_balance ? "translate-x-5.5" : "translate-x-0.5"
+                      }`}
                     />
-                  </div>
+                  </button>
+                </div>
 
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div>
-                      <label className="block text-xs text-[#6E6E73] mb-1">
-                        Vehículo
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={editVehicleName}
-                        onChange={(e) => setEditVehicleName(e.target.value)}
-                        className="w-full bg-[#F5F5F7] rounded-xl px-3 py-2.5 text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs text-[#6E6E73] mb-1">
-                        Placa o folio
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={editPlate}
-                        onChange={(e) => setEditPlate(e.target.value.toUpperCase())}
-                        className="w-full bg-[#F5F5F7] rounded-xl px-3 py-2.5 text-sm"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div>
-                      <label className="block text-xs text-[#6E6E73] mb-1">
-                        Cliente
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={editClientName}
-                        onChange={(e) => setEditClientName(e.target.value)}
-                        className="w-full bg-[#F5F5F7] rounded-xl px-3 py-2.5 text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs text-[#6E6E73] mb-1">
-                        WhatsApp
-                      </label>
-                      <input
-                        type="tel"
-                        inputMode="numeric"
-                        maxLength={10}
-                        required
-                        value={editClientPhone}
-                        onChange={(e) =>
-                          setEditClientPhone(
-                            e.target.value.replace(/\D/g, "").slice(0, 10)
-                          )
-                        }
-                        className="w-full bg-[#F5F5F7] rounded-xl px-3 py-2.5 text-sm tabular-nums"
-                      />
-                    </div>
-                  </div>
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleToggleDelivered}
+                    className={`tactile-btn inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold border ${
+                      isDelivered
+                        ? "bg-slate-100 border-slate-300 text-slate-700"
+                        : "bg-[#DCFCE7] border-emerald-300 text-[#15803D]"
+                    }`}
+                  >
+                    <PackageCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>
+                      {isDelivered ? "Regresar a taller" : "Marcar como entregado"}
+                    </span>
+                  </button>
 
                   <button
-                    type="submit"
-                    className="tactile-btn w-full bg-[#111111] text-white rounded-full py-2.5 text-sm font-medium"
+                    type="button"
+                    onClick={() => setShowEditDetails((v) => !v)}
+                    className="tactile-btn rounded-xl bg-[#F1F5F9] hover:bg-slate-200/80 border border-[#CBD5E1] px-3.5 py-2 text-xs font-semibold text-slate-800"
                   >
-                    Guardar cambios
+                    {showEditDetails ? "Cerrar edición" : "Editar montos"}
                   </button>
-                </form>
-              )}
-            </div>
-          )}
-        </section>
+
+                  <button
+                    type="button"
+                    onClick={handleDeleteOrder}
+                    className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-[#DC2626] hover:bg-red-50 px-2.5 py-2 rounded-lg"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Eliminar orden</span>
+                  </button>
+                </div>
+
+                {showEditDetails && (
+                  <form
+                    onSubmit={handleSaveAccountAndDelivery}
+                    className="pt-3 space-y-3 border-t border-slate-200"
+                  >
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          Presupuesto ($)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={editTotal}
+                          onChange={(e) => setEditTotal(e.target.value)}
+                          className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl px-3 py-2 text-sm tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          Anticipo ($)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={editDeposit}
+                          onChange={(e) => setEditDeposit(e.target.value)}
+                          className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl px-3 py-2 text-sm tabular-nums"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Entrega estimada
+                      </label>
+                      <input
+                        type="datetime-local"
+                        value={editDelivery}
+                        onChange={(e) => setEditDelivery(e.target.value)}
+                        className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl px-3 py-2 text-sm tabular-nums"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          Vehículo
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={editVehicleName}
+                          onChange={(e) => setEditVehicleName(e.target.value)}
+                          className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl px-3 py-2 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          Placa o folio
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={editPlate}
+                          onChange={(e) => setEditPlate(e.target.value.toUpperCase())}
+                          className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl px-3 py-2 text-sm font-mono font-bold uppercase"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          Cliente
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={editClientName}
+                          onChange={(e) => setEditClientName(e.target.value)}
+                          className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl px-3 py-2 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          WhatsApp
+                        </label>
+                        <input
+                          type="tel"
+                          inputMode="numeric"
+                          maxLength={10}
+                          required
+                          value={editClientPhone}
+                          onChange={(e) =>
+                            setEditClientPhone(
+                              e.target.value.replace(/\D/g, "").slice(0, 10)
+                            )
+                          }
+                          className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl px-3 py-2 text-sm tabular-nums"
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="tactile-btn w-full bg-[#0284C7] hover:bg-[#0369A1] text-white rounded-xl py-2.5 text-sm font-semibold"
+                    >
+                      Guardar cambios
+                    </button>
+                  </form>
+                )}
+              </div>
+            </section>
+          </aside>
+        </div>
       </main>
 
-      {/* Barra fija inferior: una sola acción principal + botones compactos de enlace */}
-      <div className="frosted-bar fixed bottom-0 inset-x-0 z-30 backdrop-blur-md bg-white/90 border-t border-[#EFEFEF] safe-bottom">
-        <div className="max-w-xl mx-auto px-5 pt-3 flex items-center gap-2">
+      {/* BARRA INFERIOR FIJA EN MÓVIL: Botón verde #16A34A en 1 sola línea + Copiar link + Vista cliente */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#CBD5E1] safe-bottom">
+        <div className="max-w-xl mx-auto px-4 pt-2.5 flex items-center gap-2">
           <a
             href={clientWaUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="tactile-btn flex-1 bg-[#111111] text-white rounded-full py-3.5 px-5 text-sm font-medium inline-flex items-center justify-center gap-2"
+            className="tactile-btn flex-1 min-w-0 bg-[#16A34A] hover:bg-[#15803D] text-white rounded-xl py-3 px-3.5 text-sm sm:text-base font-semibold whitespace-nowrap inline-flex items-center justify-center gap-2"
           >
-            <MessageCircle className="w-4 h-4 text-[#16A34A] shrink-0" aria-hidden="true" />
+            <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>Avisar avance por WhatsApp</span>
           </a>
 
           <button
             type="button"
             onClick={handleCopyClientLink}
-            aria-label="Copiar enlace del cliente"
-            title="Copiar enlace"
-            className="tactile-btn w-12 h-12 rounded-full bg-[#F5F5F7] hover:bg-[#EFEFEF] text-[#111111] flex items-center justify-center shrink-0"
+            aria-label="Copiar link del cliente"
+            title="Copiar link"
+            className="tactile-btn w-11 h-11 rounded-xl bg-[#F1F5F9] border border-[#CBD5E1] text-slate-800 flex items-center justify-center shrink-0"
           >
             {copied ? (
               <Check className="w-4 h-4 text-[#16A34A]" aria-hidden="true" />
@@ -823,36 +958,33 @@ export default function TallerVehicleDetailPage() {
           <Link
             href={`/auto/${vehicle.public_token}`}
             target="_blank"
-            aria-label="Abrir vista del cliente"
-            title="Abrir vista del cliente"
-            className="tactile-btn w-12 h-12 rounded-full bg-[#F5F5F7] hover:bg-[#EFEFEF] text-[#111111] flex items-center justify-center shrink-0"
+            aria-label="Ver vista cliente"
+            title="Ver vista cliente"
+            className="tactile-btn w-11 h-11 rounded-xl bg-[#F1F5F9] border border-[#CBD5E1] text-slate-800 flex items-center justify-center shrink-0"
           >
             <ExternalLink className="w-4 h-4" aria-hidden="true" />
           </Link>
         </div>
       </div>
 
-      {/* Modal ligero para agregar foto o nota a una etapa */}
+      {/* Modal limpio de Foto / Nota por etapa */}
       {activeMediaStage && (
-        <div className="fixed inset-0 z-50 bg-black/30 backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:p-4">
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:p-4">
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="stage-media-title"
-            className="bg-[#FFFFFF] w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl max-h-[88dvh] flex flex-col overflow-hidden shadow-xl"
+            className="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-xl border border-[#CBD5E1] max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl"
           >
-            <div className="px-5 pt-5 pb-3 flex items-center justify-between border-b border-[#EFEFEF]">
-              <h2
-                id="stage-media-title"
-                className="text-base font-semibold tracking-tight text-[#111111] truncate"
-              >
+            <div className="bg-[#0B1220] text-white px-5 py-3.5 flex items-center justify-between">
+              <h2 id="stage-media-title" className="text-base font-bold truncate">
                 {workshop.stages[activeMediaStage - 1]}
               </h2>
               <button
                 type="button"
                 aria-label="Cerrar"
                 onClick={() => setActiveMediaStage(null)}
-                className="w-8 h-8 rounded-full bg-[#F5F5F7] text-[#6E6E73] flex items-center justify-center"
+                className="w-8 h-8 rounded-lg bg-[#162033] text-slate-300 hover:text-white flex items-center justify-center"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -884,24 +1016,26 @@ export default function TallerVehicleDetailPage() {
                   type="button"
                   disabled={compressing}
                   onClick={() => cameraRef.current?.click()}
-                  className="tactile-btn bg-[#F5F5F7] hover:bg-[#EFEFEF] text-[#111111] rounded-xl py-3 px-3 text-sm font-medium inline-flex items-center justify-center gap-2"
+                  className="tactile-btn bg-[#F1F5F9] hover:bg-slate-200/80 border border-[#CBD5E1] text-slate-800 rounded-xl py-2.5 px-3 text-xs font-semibold inline-flex items-center justify-center gap-2"
                 >
-                  <Camera className="w-4 h-4 text-[#6E6E73]" aria-hidden="true" />
-                  <span>Cámara</span>
+                  <Camera className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+                  <span>Tomar foto</span>
                 </button>
                 <button
                   type="button"
                   disabled={compressing}
                   onClick={() => galleryRef.current?.click()}
-                  className="tactile-btn bg-[#F5F5F7] hover:bg-[#EFEFEF] text-[#111111] rounded-xl py-3 px-3 text-sm font-medium inline-flex items-center justify-center gap-2"
+                  className="tactile-btn bg-[#F1F5F9] hover:bg-slate-200/80 border border-[#CBD5E1] text-slate-800 rounded-xl py-2.5 px-3 text-xs font-semibold inline-flex items-center justify-center gap-2"
                 >
-                  <ImagePlus className="w-4 h-4 text-[#6E6E73]" aria-hidden="true" />
-                  <span>Galería</span>
+                  <ImagePlus className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+                  <span>Elegir galería</span>
                 </button>
               </div>
 
               {compressing && (
-                <p className="text-xs text-[#6E6E73]">Optimizando foto...</p>
+                <p className="text-xs font-medium text-[#0284C7]">
+                  Comprimiendo imagen a WebP...
+                </p>
               )}
 
               {stagedPhotos.length > 0 && (
@@ -910,8 +1044,8 @@ export default function TallerVehicleDetailPage() {
                     <div key={idx} className="relative">
                       <img
                         src={p.previewUrl}
-                        alt={`Foto ${idx + 1}`}
-                        className="w-14 h-14 rounded-lg object-cover bg-[#F5F5F7]"
+                        alt={`Evidencia ${idx + 1}`}
+                        className="w-14 h-14 rounded-lg object-cover border border-[#CBD5E1]"
                       />
                       <button
                         type="button"
@@ -919,7 +1053,7 @@ export default function TallerVehicleDetailPage() {
                         onClick={() =>
                           setStagedPhotos((prev) => prev.filter((_, i) => i !== idx))
                         }
-                        className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#111111] text-white flex items-center justify-center"
+                        className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#DC2626] text-white flex items-center justify-center"
                       >
                         <X className="w-3 h-3" aria-hidden="true" />
                       </button>
@@ -928,13 +1062,13 @@ export default function TallerVehicleDetailPage() {
                 </div>
               )}
 
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <textarea
                   rows={2}
                   value={stageNote}
                   onChange={(e) => setStageNote(e.target.value)}
-                  placeholder="Agregar nota corta (opcional)"
-                  className="w-full bg-[#F5F5F7] rounded-xl px-3.5 py-3 text-sm text-[#111111] placeholder:text-[#6E6E73]"
+                  placeholder="Nota corta del técnico (opcional)"
+                  className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white"
                 />
 
                 {stageTemplates.length > 0 && (
@@ -946,13 +1080,16 @@ export default function TallerVehicleDetailPage() {
                           key={i}
                           type="button"
                           onClick={() => setStageNote(tpl)}
-                          className={`text-left text-xs px-3 py-1.5 rounded-full transition-colors ${
+                          style={active ? { color: "#FFFFFF" } : undefined}
+                          className={`tactile-btn text-left text-xs px-3 py-1.5 rounded-lg border font-medium transition-colors ${
                             active
-                              ? "bg-[#111111] text-white"
-                              : "bg-[#F5F5F7] text-[#6E6E73] hover:text-[#111111]"
+                              ? "bg-[#0284C7] border-[#0284C7] text-white!"
+                              : "bg-[#F1F5F9] border-slate-200 text-slate-700 hover:bg-slate-200/70"
                           }`}
                         >
-                          {tpl}
+                          <span className={active ? "text-white!" : undefined}>
+                            {tpl}
+                          </span>
                         </button>
                       );
                     })}
@@ -963,9 +1100,9 @@ export default function TallerVehicleDetailPage() {
               <button
                 type="submit"
                 disabled={savingMedia || compressing}
-                className="tactile-btn w-full bg-[#111111] text-white rounded-full py-3 text-sm font-medium disabled:opacity-50"
+                className="tactile-btn w-full bg-[#0284C7] hover:bg-[#0369A1] text-white rounded-xl py-3 text-sm font-semibold disabled:opacity-50"
               >
-                {savingMedia ? "Subiendo..." : "Guardar en etapa"}
+                {savingMedia ? "Subiendo evidencia..." : "Guardar en etapa"}
               </button>
             </form>
           </div>
@@ -976,7 +1113,7 @@ export default function TallerVehicleDetailPage() {
       {lightboxUrl && (
         <div
           onClick={() => setLightboxUrl(null)}
-          className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/90 flex items-center justify-center p-4"
         >
           <button
             type="button"

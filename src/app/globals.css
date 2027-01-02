@@ -1,18 +1,23 @@
 @import "tailwindcss";
 
 :root {
-  --surface-primary: #ffffff;
-  --surface-subtle: #f5f5f7;
-  --ink-primary: #111111;
-  --ink-secondary: #6e6e73;
-  --divider: #efefef;
-  --whatsapp-green: #16a34a;
+  --chassis-primary: #0b1220;
+  --chassis-secondary: #162033;
+  --floor-aluminum: #f1f5f9;
+  --card-surface: #ffffff;
+  --card-border: #cbd5e1;
+  --accent-blue: #0284c7;
+  --accent-blue-hover: #0369a1;
+  --dvi-amber: #d97706;
+  --dvi-green: #16a34a;
+  --dvi-red: #dc2626;
 }
 
 @theme inline {
-  --color-background: var(--surface-primary);
-  --color-foreground: var(--ink-primary);
-  --font-sans: var(--font-inter);
+  --color-background: var(--floor-aluminum);
+  --color-foreground: #0f172a;
+  --font-sans: var(--font-jakarta);
+  --font-mono: var(--font-jetbrains);
 }
 
 html {
@@ -20,21 +25,19 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   overscroll-behavior: none;
-  background: #ffffff;
 }
 
 body {
-  background: #ffffff;
-  color: #111111;
-  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "SF Pro Text",
-    system-ui, sans-serif;
+  background: var(--floor-aluminum);
+  color: #0f172a;
+  font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
   overscroll-behavior: none;
-  caret-color: #111111;
+  caret-color: var(--accent-blue);
 }
 
 ::selection {
-  background-color: #efefef;
-  color: #111111;
+  background-color: #e0f2fe;
+  color: #0b1220;
 }
 
 /* Evita auto-zoom en iOS Safari */
@@ -49,7 +52,7 @@ textarea:focus-visible,
 select:focus-visible,
 button:focus-visible,
 a:focus-visible {
-  outline: 2px solid #111111;
+  outline: 2px solid var(--accent-blue);
   outline-offset: 2px;
 }
 
@@ -67,13 +70,20 @@ button,
   -webkit-touch-callout: none;
 }
 
-/* Respuesta física inmediata estilo iOS */
 .tactile-btn {
-  transition: transform 100ms ease-out, opacity 120ms ease, background-color 120ms ease;
+  transition: transform 100ms ease-out, background-color 140ms ease, border-color 140ms ease;
 }
 
 .tactile-btn:active:not(:disabled) {
   transform: scale(0.98);
+}
+
+/* Ficha técnica de Orden de Servicio */
+.order-card {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
 }
 
 .sheet-scroll {
@@ -91,13 +101,6 @@ button,
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .frosted-bar {
-    background-color: #ffffff !important;
-    backdrop-filter: none !important;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

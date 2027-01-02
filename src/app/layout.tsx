@@ -1,22 +1,28 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { PwaRegistrar } from "@/components/PwaRegistrar";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
+const plusJakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800"],
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains",
+  subsets: ["latin"],
+  weight: ["600", "700"],
 });
 
 export const metadata: Metadata = {
-  title: "Kualli AutoTrack — Seguimiento simple para tu taller",
+  title: "Kualli AutoTrack — Órdenes de servicio y seguimiento automotriz en vivo",
   description:
-    "Checklist en un toque y seguimiento con fotos por WhatsApp para talleres de hojalatería, detailing y mecánica.",
+    "Plataforma de órdenes de servicio, checklist en un toque y portal fotográfico por WhatsApp para talleres de hojalatería, detailing y mecánica.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "default",
+    statusBarStyle: "black-translucent",
     title: "AutoTrack",
   },
   icons: {
@@ -29,7 +35,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#FFFFFF",
+  themeColor: "#0B1220",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -42,8 +48,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es-MX" className={`${inter.variable} h-full antialiased`}>
-      <body className="min-h-svh flex flex-col bg-[#FFFFFF] text-[#111111]">
+    <html
+      lang="es-MX"
+      className={`${plusJakarta.variable} ${jetbrainsMono.variable} h-full antialiased`}
+    >
+      <body className="min-h-svh flex flex-col bg-[#F1F5F9] text-[#0F172A]">
         <PwaRegistrar />
         {children}
       </body>

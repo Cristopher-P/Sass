@@ -108,12 +108,12 @@ export const DEMO_VEHICLE_BY_GIRO: Record<
 };
 
 export const ACCENT_COLOR_PRESETS = [
-  { name: "Negro grafito", hex: "#111111" },
-  { name: "Gris espacial", hex: "#3F3F46" },
-  { name: "Verde WhatsApp", hex: "#16A34A" },
-  { name: "Verde pino", hex: "#0F766E" },
-  { name: "Pizarra", hex: "#334155" },
-  { name: "Titanio", hex: "#71717A" },
+  { name: "Azul técnico", hex: "#0284C7" },
+  { name: "Marino asfalto", hex: "#0B1220" },
+  { name: "Verde servicio", hex: "#16A34A" },
+  { name: "Ámbar recepción", hex: "#D97706" },
+  { name: "Acero pizarra", hex: "#334155" },
+  { name: "Petróleo", hex: "#0F766E" },
 ];
 
 export function normalizePhone(raw: string): string {

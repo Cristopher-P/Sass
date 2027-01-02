@@ -545,7 +545,6 @@ export async function syncVehicleChecklistStage(
       current_stage: targetStage,
       order_status: nextStatus,
       updated_at: nowIso,
-      is_demo: false,
     })
     .eq("id", existing.id)
     .eq("workshop_id", workshopId);
@@ -612,7 +611,6 @@ export async function addVehicleStageUpdate(
       current_stage: nextStage,
       order_status: nextStatus,
       updated_at: nowIso,
-      is_demo: false,
     })
     .eq("id", existing.id)
     .eq("workshop_id", workshopId);
@@ -669,7 +667,6 @@ export async function updateVehicleMetadata(
       cleanPatch.current_stage = 4;
     }
   }
-  cleanPatch.is_demo = false;
 
   const client = getTenantSupabaseClient(session.session_token);
   const { error } = await client
